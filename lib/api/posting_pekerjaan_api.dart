@@ -1,6 +1,5 @@
-import 'package:shared_preferences/shared_preferences.dart';
-import 'package:rekanpabrik/dummy/dummy_postingan_pekerjaan.dart';
 import 'package:rekanpabrik/dummy/dummy_perusahaan.dart';
+import 'package:rekanpabrik/dummy/dummy_postingan_pekerjaan.dart';
 
 class Postingpekerjaanapi {
   final String apiUrl = 'dummy_mode';
@@ -11,13 +10,20 @@ class Postingpekerjaanapi {
       final idPerusahaan = item['id_perusahaan'] ?? 1;
       final matchCompany = dummyPerusahaan.firstWhere(
         (c) => c['id'] == idPerusahaan,
-        orElse: () => {'nama': 'PT Nusantara Sejahtera', 'namaPerusahaanAsli': 'PT Nusantara Sejahtera'},
+        orElse: () => {
+          'nama': 'PT Nusantara Sejahtera',
+          'namaPerusahaanAsli': 'PT Nusantara Sejahtera'
+        },
       );
-      final namaPerusahaan = matchCompany['namaPerusahaanAsli'] ?? matchCompany['nama'] ?? 'PT Nusantara Sejahtera';
+      final namaPerusahaan = matchCompany['namaPerusahaanAsli'] ??
+          matchCompany['nama'] ??
+          'PT Nusantara Sejahtera';
 
       String createdAtStr = '2024-10-01T08:00:00.000';
       if (item['createdAt'] is DateTime) {
         createdAtStr = (item['createdAt'] as DateTime).toIso8601String();
+      } else if (item['createdAt'] is String) {
+        createdAtStr = item['createdAt'] as String;
       }
 
       return {
@@ -28,8 +34,10 @@ class Postingpekerjaanapi {
         'tipe': item['tipe'] ?? 'Penuh Waktu',
         'gaji': item['gaji'] ?? 'Rp 5.2 - 6.5 Juta',
         'bidang': item['bidang'] ?? 'Manufaktur & Pabrik',
-        'job_details': item['job_details'] ?? 'Menjalankan operasional produksi sesuai SOP.',
-        'requirements': item['requirements'] ?? 'Pendidikan minimal SMA/SMK sederajat.',
+        'job_details':
+            item['job_details'] ?? 'Menjalankan operasional produksi sesuai SOP.',
+        'requirements':
+            item['requirements'] ?? 'Pendidikan minimal SMA/SMK sederajat.',
         'status': item['status'] ?? 'tersedia',
         'createdAt': createdAtStr,
         'nama_perusahaan': namaPerusahaan,
@@ -40,17 +48,13 @@ class Postingpekerjaanapi {
   Future<List<Map<String, dynamic>>> getPostPekerjaan(int idPerusahaan) async {
     await Future.delayed(const Duration(milliseconds: 100));
     final list = _formatJobsList();
-    final filtered = list.where((j) => j['id_perusahaan'] == idPerusahaan).toList();
-    if (filtered.isNotEmpty) return filtered;
-    return list;
+    return list.where((j) => j['id_perusahaan'] == idPerusahaan).toList();
   }
 
   Future<List<Map<String, dynamic>>> detailsJob(int idPostingan) async {
     await Future.delayed(const Duration(milliseconds: 100));
     final list = _formatJobsList();
-    final match = list.where((j) => j['id_post_pekerjaan'] == idPostingan).toList();
-    if (match.isNotEmpty) return match;
-    return list.take(1).toList();
+    return list.where((j) => j['id_post_pekerjaan'] == idPostingan).toList();
   }
 
   Future<bool> postingPekerjaann(
@@ -63,9 +67,17 @@ class Postingpekerjaanapi {
     String gaji = 'Rp 5.2 - 6.5 Juta',
     String bidang = 'Manufaktur & Pabrik',
   }) async {
-    await Future.delayed(const Duration(milliseconds: 200));
+    await Future.delayed(const Duration(milliseconds: 150));
+    int maxId = 0;
+    for (final job in dummyPostPekerjaan) {
+      final id = job['id_post_pekerjaan'];
+      if (id is int && id > maxId) {
+        maxId = id;
+      }
+    }
+
     dummyPostPekerjaan.insert(0, {
-      'id_post_pekerjaan': dummyPostPekerjaan.length + 1,
+      'id_post_pekerjaan': maxId + 1,
       'id_perusahaan': idPerusahaan,
       'posisi': posisi,
       'lokasi': lokasi,
@@ -86,8 +98,9 @@ class Postingpekerjaanapi {
         (element) => element['id_post_pekerjaan'] == idPostPekerjaan);
     if (index != -1) {
       dummyPostPekerjaan[index]['status'] = status;
+      return true;
     }
-    return true;
+    return false;
   }
 
   Future<bool> hapusPekerjaan(int idPostPekerjaan) async {
@@ -110,72 +123,92 @@ class Postingpekerjaanapi {
       'last_name': 'Purnomo',
       'email': 'rafif@gmail.com',
       'profile_pict': 'assets/img/defaultPict.png',
-      'link_cv': 'assets/docs/cv_rafif.pdf',
-      'status_lamaran': 'diproses',
+      'link_cv': 'CV_Rafif_Purnomo.pdf',
+      'status_lamaran': 'diterima',
       'posisi_dilamar': 'Operator Produksi (Assembly)',
       'posisi': 'Operator Produksi (Assembly)',
       'nama_perusahaan': 'PT Astra Otoparts Tbk',
+      'about_me':
+          'Operator produksi berpengalaman dengan sertifikasi K3 dan pemahaman standar 5S.',
+      'nomor_telpon': '081234567890',
+      'alamat': 'Jl. Industri Manufaktur No. 10, Cikarang',
       'createdAt': '2024-10-15T08:30:00.000',
     },
     {
       'id_lamaran_pekerjaan': 2,
-      'id_pelamar': 2,
+      'id_pelamar': 4,
       'id_post_pekerjaan': 1,
       'first_name': 'Budi',
       'last_name': 'Santoso',
       'email': 'budi@gmail.com',
       'profile_pict': 'assets/img/defaultPict.png',
-      'link_cv': 'assets/docs/cv_budi.pdf',
-      'status_lamaran': 'diterima',
+      'link_cv': 'CV_Budi_Santoso.pdf',
+      'status_lamaran': 'diproses',
       'posisi_dilamar': 'Operator Produksi (Assembly)',
       'posisi': 'Operator Produksi (Assembly)',
       'nama_perusahaan': 'PT Astra Otoparts Tbk',
+      'about_me':
+          'Lulusan SMK Teknik Otomotif dengan pengalaman perakitan komponen 2 tahun.',
+      'nomor_telpon': '081288776655',
+      'alamat': 'Cikarang Utara, Bekasi',
       'createdAt': '2024-10-16T09:15:00.000',
     },
     {
       'id_lamaran_pekerjaan': 3,
-      'id_pelamar': 3,
+      'id_pelamar': 1,
       'id_post_pekerjaan': 2,
-      'first_name': 'Siti',
-      'last_name': 'Aminah',
-      'email': 'siti@gmail.com',
+      'first_name': 'Rafif',
+      'last_name': 'Purnomo',
+      'email': 'rafif@gmail.com',
       'profile_pict': 'assets/img/defaultPict.png',
-      'link_cv': 'assets/docs/cv_siti.pdf',
+      'link_cv': 'CV_Rafif_Purnomo.pdf',
       'status_lamaran': 'ditolak',
       'posisi_dilamar': 'Teknisi Maintenance Mesin CNC',
       'posisi': 'Teknisi Maintenance Mesin CNC',
-      'nama_perusahaan': 'PT Toyota Motor Manufacturing',
-      'createdAt': '2024-10-17T11:00:00.000',
+      'nama_perusahaan': 'PT Toyota Motor Manufacturing Indonesia',
+      'about_me':
+          'Operator produksi berpengalaman dengan sertifikasi K3 dan pemahaman standar 5S.',
+      'nomor_telpon': '081234567890',
+      'alamat': 'Jl. Industri Manufaktur No. 10, Cikarang',
+      'createdAt': '2024-10-08T14:20:00.000',
     },
     {
       'id_lamaran_pekerjaan': 4,
-      'id_pelamar': 4,
+      'id_pelamar': 5,
       'id_post_pekerjaan': 1,
       'first_name': 'Agus',
       'last_name': 'Pratama',
       'email': 'agus.pratama@gmail.com',
       'profile_pict': 'assets/img/defaultPict.png',
-      'link_cv': 'assets/docs/cv_agus.pdf',
+      'link_cv': 'CV_Agus_Pratama.pdf',
       'status_lamaran': 'diproses',
       'posisi_dilamar': 'Operator Produksi (Assembly)',
       'posisi': 'Operator Produksi (Assembly)',
       'nama_perusahaan': 'PT Astra Otoparts Tbk',
+      'about_me':
+          'Berpengalaman bekerja sistem 3 shift di lini produksi komponen kendaraan.',
+      'nomor_telpon': '081355667788',
+      'alamat': 'Tambun Selatan, Bekasi',
       'createdAt': '2024-10-18T14:20:00.000',
     },
     {
       'id_lamaran_pekerjaan': 5,
-      'id_pelamar': 5,
+      'id_pelamar': 1,
       'id_post_pekerjaan': 3,
-      'first_name': 'Dewi',
-      'last_name': 'Lestari',
-      'email': 'dewi.lestari@gmail.com',
+      'first_name': 'Rafif',
+      'last_name': 'Purnomo',
+      'email': 'rafif@gmail.com',
       'profile_pict': 'assets/img/defaultPict.png',
-      'link_cv': 'assets/docs/cv_dewi.pdf',
+      'link_cv': 'CV_Rafif_Purnomo.pdf',
       'status_lamaran': 'diproses',
       'posisi_dilamar': 'Quality Control (QC) Inspector',
       'posisi': 'Quality Control (QC) Inspector',
       'nama_perusahaan': 'PT Mayora Indah Tbk',
-      'createdAt': '2024-10-19T10:00:00.000',
+      'about_me':
+          'Operator produksi berpengalaman dengan sertifikasi K3 dan pemahaman standar 5S.',
+      'nomor_telpon': '081234567890',
+      'alamat': 'Jl. Industri Manufaktur No. 10, Cikarang',
+      'createdAt': '2024-10-12T10:00:00.000',
     },
     {
       'id_lamaran_pekerjaan': 6,
@@ -185,11 +218,15 @@ class Postingpekerjaanapi {
       'last_name': 'Kusuma',
       'email': 'hendra.kusuma@gmail.com',
       'profile_pict': 'assets/img/defaultPict.png',
-      'link_cv': 'assets/docs/cv_hendra.pdf',
+      'link_cv': 'CV_Hendra_Kusuma.pdf',
       'status_lamaran': 'diproses',
       'posisi_dilamar': 'Teknisi Maintenance Mesin CNC',
       'posisi': 'Teknisi Maintenance Mesin CNC',
-      'nama_perusahaan': 'PT Toyota Motor Manufacturing',
+      'nama_perusahaan': 'PT Toyota Motor Manufacturing Indonesia',
+      'about_me':
+          'D3 Mekatronika dengan keahlian troubleshooting PLC dan mesin CNC.',
+      'nomor_telpon': '081299887766',
+      'alamat': 'Telukjambe Timur, Karawang',
       'createdAt': '2024-10-20T13:45:00.000',
     },
   ];
@@ -202,11 +239,12 @@ class Postingpekerjaanapi {
         .map((j) => j['id_post_pekerjaan'])
         .toSet();
 
-    final filtered = dummyPelamar
-        .where((p) => companyJobIds.contains(p['id_post_pekerjaan']))
+    return dummyPelamar
+        .where((p) =>
+            companyJobIds.contains(p['id_post_pekerjaan']) ||
+            p['id_perusahaan'] == idPerusahaan)
+        .map((p) => Map<String, dynamic>.from(p))
         .toList();
-
-    return filtered;
   }
 
   Future<List<Map<String, dynamic>>> getPelamarByJob(
@@ -214,20 +252,21 @@ class Postingpekerjaanapi {
     await Future.delayed(const Duration(milliseconds: 100));
     final matchById = dummyPelamar
         .where((p) => p['id_post_pekerjaan'] == idPostPekerjaan)
+        .map((p) => Map<String, dynamic>.from(p))
         .toList();
     if (matchById.isNotEmpty) return matchById;
 
     final jobTitleClean = jobTitle.trim().toLowerCase();
-    final matchByTitle = dummyPelamar.where((p) {
-      final pos = (p['posisi_dilamar'] ?? p['posisi'] ?? '')
-          .toString()
-          .trim()
-          .toLowerCase();
-      return pos == jobTitleClean || pos.contains(jobTitleClean) || jobTitleClean.contains(pos);
-    }).toList();
-    if (matchByTitle.isNotEmpty) return matchByTitle;
-
-    return [];
+    return dummyPelamar
+        .where((p) {
+          final pos = (p['posisi_dilamar'] ?? p['posisi'] ?? '')
+              .toString()
+              .trim()
+              .toLowerCase();
+          return pos == jobTitleClean;
+        })
+        .map((p) => Map<String, dynamic>.from(p))
+        .toList();
   }
 
   Future<Map<String, dynamic>> getDetailPelamar(int idLamaranPekerjaan) async {
@@ -238,10 +277,10 @@ class Postingpekerjaanapi {
     );
     return {
       ...match,
-      'about_me':
+      'about_me': match['about_me'] ??
           'Lulusan dengan pengalaman di manufaktur industri dan pemahaman SOP & K3 yang baik.',
-      'nomor_telpon': '081234567890',
-      'alamat': 'Jl. Industri No. 10, Cikarang',
+      'nomor_telpon': match['nomor_telpon'] ?? '081234567890',
+      'alamat': match['alamat'] ?? 'Jl. Industri No. 10, Cikarang',
     };
   }
 

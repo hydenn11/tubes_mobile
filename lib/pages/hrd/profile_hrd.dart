@@ -32,6 +32,15 @@ class _ProfilehrdState extends State<Profilehrd> {
     _requestNotificationPermission();
   }
 
+  @override
+  void dispose() {
+    namaPerusahaanController.dispose();
+    alamatPerusahaanController.dispose();
+    emailController.dispose();
+    tentangPerusahaanController.dispose();
+    super.dispose();
+  }
+
   Future<void> initUser() async {
     if (!mounted) return;
     setState(() {

@@ -4,7 +4,7 @@ class register_hrd extends StatefulWidget {
   const register_hrd({super.key});
 
   @override
-  _registerHrdState createState() => _registerHrdState();
+  State<register_hrd> createState() => _registerHrdState();
 }
 
 class _registerHrdState extends State<register_hrd> {
@@ -30,13 +30,19 @@ class _registerHrdState extends State<register_hrd> {
   bool agreeTerms = false;
   String termsErrorMessage = '';
 
-  String generalMassageEror = '';
-  bool generalEror = false;
-
   @override
   void initState() {
     super.initState();
     _initializeNotifications();
+  }
+
+  @override
+  void dispose() {
+    EmailController.dispose();
+    passwordController.dispose();
+    confirmPasswordController.dispose();
+    CompanyNameController.dispose();
+    super.dispose();
   }
 
   bool isEmailValid(String email) {
@@ -118,7 +124,8 @@ class _registerHrdState extends State<register_hrd> {
           if (!mounted) return;
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text("Ooppss, pendaftaran akun perusahaan gagal!"),
+              content: Text(
+                  "Email perusahaan sudah terdaftar. Silakan gunakan email lain."),
             ),
           );
         }

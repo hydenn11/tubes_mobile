@@ -14,10 +14,10 @@ class ConfirmPassInput extends StatefulWidget {
   });
 
   @override
-  _confirmPassInput createState() => _confirmPassInput();
+  State<ConfirmPassInput> createState() => _ConfirmPassInputState();
 }
 
-class _confirmPassInput extends State<ConfirmPassInput> {
+class _ConfirmPassInputState extends State<ConfirmPassInput> {
   bool _obscureText = true;
 
   @override
@@ -28,7 +28,7 @@ class _confirmPassInput extends State<ConfirmPassInput> {
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.03),
+            color: Colors.black.withValues(alpha: 0.03),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -49,7 +49,7 @@ class _confirmPassInput extends State<ConfirmPassInput> {
               ? Icon(
                   widget.prefixIcon,
                   size: 22,
-                  color: widget.isEror ? dangerColor : thirdColor,
+                  color: widget.isEror ? dangerColor : darkMaroon,
                 )
               : null,
           labelText: 'Konfirmasi Password',
@@ -75,7 +75,7 @@ class _confirmPassInput extends State<ConfirmPassInput> {
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(16),
             borderSide: BorderSide(
-              color: widget.isEror ? dangerColor : thirdColor,
+              color: widget.isEror ? dangerColor : darkMaroon,
               width: 2.0,
             ),
           ),

@@ -366,8 +366,10 @@ class _HomepagehrdState extends State<Homepagehrd> {
 
   Widget _buildRecruitmentStatusCard() {
     final activeJobs = postedJobs
-        .where((j) =>
-            (j['status'] ?? '').toString().toLowerCase() == 'tersedia')
+        .where((j) {
+          final st = (j['status'] ?? '').toString().toLowerCase();
+          return st == 'tersedia' || st == 'terbuka';
+        })
         .take(2)
         .toList();
 
@@ -505,13 +507,16 @@ class _HomepagehrdState extends State<Homepagehrd> {
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
-          onTap: () {
-            Navigator.push(
+          onTap: () async {
+            await Navigator.push(
               context,
               MaterialPageRoute(
                 builder: (_) => DetailPekerjaanHRD(jobId: jobId),
               ),
             );
+            if (mounted) {
+              initData();
+            }
           },
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -695,8 +700,8 @@ class _HomepagehrdState extends State<Homepagehrd> {
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
-          onTap: () {
-            Navigator.push(
+          onTap: () async {
+            await Navigator.push(
               context,
               MaterialPageRoute(
                 builder: (_) => Detailpelamar(
@@ -704,6 +709,9 @@ class _HomepagehrdState extends State<Homepagehrd> {
                 ),
               ),
             );
+            if (mounted) {
+              initData();
+            }
           },
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),

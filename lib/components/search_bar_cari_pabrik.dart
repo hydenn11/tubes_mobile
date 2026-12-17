@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:rekanpabrik/api/me_api.dart';
 import 'package:rekanpabrik/api/perusahaan_api.dart';
 import 'package:rekanpabrik/models/perusahaan.dart';
 import 'package:rekanpabrik/pages/page.dart';
@@ -9,49 +8,31 @@ class searchBarCariPabrik extends StatefulWidget {
   const searchBarCariPabrik({super.key});
 
   @override
-  _searchBarCariPabrik createState() => _searchBarCariPabrik();
+  State<searchBarCariPabrik> createState() => _searchBarCariPabrik();
 }
 
 class _searchBarCariPabrik extends State<searchBarCariPabrik> {
+  final TextEditingController _searchController = TextEditingController();
   String query = '';
   List<Perusahaan> results = [];
   List<Perusahaan> allresults = [];
-  var user;
   bool _isLoading = true;
 
   @override
   void initState() {
     super.initState();
-    _fetchData();
+    _fetchPerusahaan();
   }
 
-  Future<void> _fetchData() async {
-    try {
-      var response = await meAPI().getUserProfile();
-      if (response['status'] == true && response['data'] != null) {
-        if (!mounted) return;
-        setState(() {
-          user = response['data'];
-        });
-        await _fetchPerusahaan();
-      } else {
-        if (!mounted) return;
-        setState(() {
-          _isLoading = false;
-        });
-      }
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _isLoading = false;
-      });
-    }
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   Future<void> _fetchPerusahaan() async {
     try {
       final pekerjaanData = await PerusahaanAPI().getAllPerusahaan();
-      print(pekerjaanData);
       if (!mounted) return;
       setState(() {
         allresults =
@@ -70,102 +51,168 @@ class _searchBarCariPabrik extends State<searchBarCariPabrik> {
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
-      return Center(
-          child: CircularProgressIndicator(
-        color: thirdColor,
-      ));
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 40),
+        child: Center(
+          child: CircularProgressIndicator(color: darkMaroon),
+        ),
+      );
     }
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Column(
-        children: [
-          TextField(
-            onChanged: (value) {
-              setState(() {
-                query = value;
-                results = CariPabrik(query);
-              });
-            },
-            decoration: InputDecoration(
-              hintText: "Cari Disini...",
-              hintStyle: const TextStyle(color: Colors.grey),
-              prefixIcon: const Icon(Icons.search, color: Colors.black),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10.0),
-                borderSide: const BorderSide(color: Colors.grey),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10.0),
-                borderSide: BorderSide(color: thirdColor),
-              ),
-            ),
+
+    return Column(
+      children: [
+        Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: const Color(0xFFCBD5E1), width: 1.2),
           ),
-          const SizedBox(height: 10),
-          results.isEmpty
-              ? Container(
-                  child: const Column(
-                    children: [
-                      SizedBox(
-                        height: 30,
-                      ),
-                      Center(
-                          child: Text(
-                        'No companies found',
-                        style: TextStyle(
-                          fontSize: 25,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ))
-                    ],
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          child: Row(
+            children: [
+              Icon(Icons.search_rounded, color: darkMaroon, size: 22),
+              const SizedBox(width: 10),
+              Expanded(
+                child: TextField(
+                  controller: _searchController,
+                  onChanged: (value) {
+                    setState(() {
+                      query = value;
+                      results = filterPerusahaan(query);
+                    });
+                  },
+                  style: TextStyle(
+                    fontFamily: 'poppins',
+                    fontSize: 14,
+                    color: blackColor,
                   ),
-                )
-              : Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 40, vertical: 8),
-                  height: 300,
-                  child: ListView.builder(
-                    itemCount: results.length,
-                    itemBuilder: (context, index) {
-                      return Container(
-                        margin: const EdgeInsets.symmetric(vertical: 5),
-                        decoration: BoxDecoration(
-                          border: Border.all(color: Colors.grey),
-                          borderRadius:
-                              BorderRadius.circular(10),
-                          color: Colors.white,
-                        ),
-                        child: InkWell(
-                          onTap: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => DetailPerusahaan(
-                                    companyId: results[index].idPerusahaan),
-                              ),
-                            );
-                          },
-                          child: ListTile(
-                            title: Text(results[index].namaPerusahaan),
-                            subtitle: Text(
-                                '${results[index].jumlahPostingan} Lowongan'),
-                          ),
-                        ),
-                      );
-                    },
+                  decoration: const InputDecoration(
+                    hintText: "Cari nama pabrik atau kawasan...",
+                    hintStyle: TextStyle(
+                      fontFamily: 'poppins',
+                      fontSize: 13,
+                      color: Color(0xFF94A3B8),
+                    ),
+                    border: InputBorder.none,
+                    isDense: true,
+                    contentPadding: EdgeInsets.symmetric(vertical: 14),
                   ),
                 ),
-        ],
-      ),
+              ),
+              if (query.isNotEmpty)
+                GestureDetector(
+                  onTap: () {
+                    _searchController.clear();
+                    setState(() {
+                      query = '';
+                      results = allresults;
+                    });
+                  },
+                  child: const Icon(
+                    Icons.cancel_rounded,
+                    color: Color(0xFF94A3B8),
+                    size: 18,
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        if (results.isEmpty)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
+            ),
+            child: Column(
+              children: [
+                const Icon(
+                  Icons.domain_disabled_rounded,
+                  size: 42,
+                  color: Color(0xFF94A3B8),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  'Perusahaan Tidak Ditemukan',
+                  style: TextStyle(
+                    fontFamily: 'poppins',
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: blackColor,
+                  ),
+                ),
+              ],
+            ),
+          )
+        else
+          ...results.map((company) {
+            return Container(
+              margin: const EdgeInsets.only(bottom: 10),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
+              ),
+              child: ListTile(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) =>
+                          DetailPerusahaan(companyId: company.idPerusahaan),
+                    ),
+                  );
+                },
+                leading: CircleAvatar(
+                  backgroundColor: darkMaroon.withValues(alpha: 0.08),
+                  child:
+                      Icon(Icons.factory_rounded, color: darkMaroon, size: 20),
+                ),
+                title: Text(
+                  company.namaPerusahaan,
+                  style: TextStyle(
+                    fontFamily: 'poppins',
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: blackColor,
+                  ),
+                ),
+                subtitle: Text(
+                  '${company.jumlahPostingan} Lowongan',
+                  style: const TextStyle(
+                    fontFamily: 'poppins',
+                    fontSize: 12,
+                    color: Color(0xFF64748B),
+                  ),
+                ),
+                trailing: Icon(
+                  Icons.arrow_forward_ios_rounded,
+                  size: 14,
+                  color: darkMaroon,
+                ),
+              ),
+            );
+          }),
+      ],
     );
   }
 
-  List<Perusahaan> CariPabrik(String query) {
-    if (query.isEmpty) {
+  List<Perusahaan> filterPerusahaan(String q) {
+    final clean = q.trim().toLowerCase();
+    if (clean.isEmpty) {
       return allresults;
     }
 
     return allresults.where((company) {
-      return company.namaPerusahaan.toLowerCase().contains(query.toLowerCase());
+      final matchName = company.namaPerusahaan.toLowerCase().contains(clean);
+      final matchAddr = (company.alamat ?? '').toLowerCase().contains(clean);
+      return matchName || matchAddr;
     }).toList();
   }
 }

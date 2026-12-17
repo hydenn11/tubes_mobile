@@ -233,11 +233,6 @@ class _ChangeProfilePagePelamarState extends State<ChangeProfilePagePelamar> {
       );
     }
 
-    final bool hasExistingPic = user != null &&
-        user['profile_pict'] != null &&
-        user['profile_pict'].toString().isNotEmpty &&
-        !user['profile_pict'].toString().startsWith('assets/');
-
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(

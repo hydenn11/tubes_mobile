@@ -472,7 +472,7 @@ class _LamarPekerjaanState extends State<LamarPekerjaan> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            cvName!,
+                            cvName,
                             style: TextStyle(
                               fontFamily: 'poppins',
                               fontSize: 13,

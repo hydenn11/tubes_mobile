@@ -11,30 +11,16 @@ class HRDnavbarComponent extends StatefulWidget {
   });
 
   @override
-  _HRDnavbarComponentState createState() => _HRDnavbarComponentState();
+  State<HRDnavbarComponent> createState() => _HRDnavbarComponentState();
 }
 
 class _HRDnavbarComponentState extends State<HRDnavbarComponent> {
   int _selectedIndex = 0;
-  late List<Widget> _pages;
-
-  Future<bool> _onWillPop() async {
-    return false;
-  }
 
   @override
   void initState() {
     super.initState();
-
     _selectedIndex = widget.initialIndex;
-
-    _pages = [
-      Homepagehrd(onTabChange: _onItemTapped),
-      const Cekpelamar(),
-      const Postjob(),
-      const Posthistory(),
-      const Profilehrd(),
-    ];
   }
 
   void _onItemTapped(int index) {
@@ -45,8 +31,8 @@ class _HRDnavbarComponentState extends State<HRDnavbarComponent> {
 
   @override
   Widget build(BuildContext context) {
-    return WillPopScope(
-      onWillPop: _onWillPop,
+    return PopScope(
+      canPop: false,
       child: Scaffold(
         resizeToAvoidBottomInset: false,
         body: _buildPage(_selectedIndex),
@@ -55,7 +41,7 @@ class _HRDnavbarComponentState extends State<HRDnavbarComponent> {
             color: Colors.white,
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.06),
+                color: Colors.black.withValues(alpha: 0.06),
                 spreadRadius: 0,
                 blurRadius: 20,
                 offset: const Offset(0, -4),
@@ -149,7 +135,9 @@ class _HRDnavbarComponentState extends State<HRDnavbarComponent> {
         vertical: 4,
       ),
       decoration: BoxDecoration(
-        color: isSelected ? darkMaroon.withOpacity(0.12) : Colors.transparent,
+        color: isSelected
+            ? darkMaroon.withValues(alpha: 0.12)
+            : Colors.transparent,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Icon(
@@ -161,9 +149,18 @@ class _HRDnavbarComponentState extends State<HRDnavbarComponent> {
   }
 
   Widget _buildPage(int index) {
-    if (index == 0) {
-      return Homepagehrd(onTabChange: _onItemTapped);
+    switch (index) {
+      case 0:
+        return Homepagehrd(onTabChange: _onItemTapped);
+      case 1:
+        return const Cekpelamar();
+      case 2:
+        return const Postjob();
+      case 3:
+        return const Posthistory();
+      case 4:
+      default:
+        return const Profilehrd();
     }
-    return _pages[index];
   }
 }

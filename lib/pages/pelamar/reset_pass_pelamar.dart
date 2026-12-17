@@ -29,6 +29,13 @@ class _ResetpasspelamarState extends State<Resetpasspelamar> {
     _initializeNotifications();
   }
 
+  @override
+  void dispose() {
+    newPasswordController.dispose();
+    confirmNewPasswordController.dispose();
+    super.dispose();
+  }
+
   Future<void> initUser() async {
     try {
       var response = await meAPI().getUserProfile();

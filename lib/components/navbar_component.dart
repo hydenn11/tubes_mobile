@@ -6,28 +6,11 @@ class navbarComponent extends StatefulWidget {
   const navbarComponent({super.key});
 
   @override
-  _NavbarComponentState createState() => _NavbarComponentState();
+  State<navbarComponent> createState() => _NavbarComponentState();
 }
 
 class _NavbarComponentState extends State<navbarComponent> {
   int _selectedIndex = 0;
-  late List<Widget> _pages;
-
-  Future<bool> _onWillPop() async {
-    return false;
-  }
-
-  @override
-  void initState() {
-    super.initState();
-
-    _pages = [
-      const home_pelamar(),
-      const Caripekerjaan(),
-      const riwayatLamaran(),
-      const ProfilePage(),
-    ];
-  }
 
   void _onItemTapped(int index) {
     setState(() {
@@ -37,8 +20,8 @@ class _NavbarComponentState extends State<navbarComponent> {
 
   @override
   Widget build(BuildContext context) {
-    return WillPopScope(
-      onWillPop: _onWillPop,
+    return PopScope(
+      canPop: false,
       child: Scaffold(
         resizeToAvoidBottomInset: false,
         body: _buildPage(_selectedIndex),
@@ -47,7 +30,7 @@ class _NavbarComponentState extends State<navbarComponent> {
             color: Colors.white,
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.06),
+                color: Colors.black.withValues(alpha: 0.06),
                 spreadRadius: 0,
                 blurRadius: 20,
                 offset: const Offset(0, -4),
@@ -62,19 +45,23 @@ class _NavbarComponentState extends State<navbarComponent> {
                 backgroundColor: Colors.white,
                 items: <BottomNavigationBarItem>[
                   BottomNavigationBarItem(
-                    icon: _buildIcon(Icons.home_outlined, Icons.home_rounded, 0),
+                    icon:
+                        _buildIcon(Icons.home_outlined, Icons.home_rounded, 0),
                     label: 'Beranda',
                   ),
                   BottomNavigationBarItem(
-                    icon: _buildIcon(Icons.work_outline_rounded, Icons.work_rounded, 1),
+                    icon: _buildIcon(Icons.work_outline_rounded,
+                        Icons.work_rounded, 1),
                     label: 'Lowongan',
                   ),
                   BottomNavigationBarItem(
-                    icon: _buildIcon(Icons.assignment_outlined, Icons.assignment_rounded, 2),
+                    icon: _buildIcon(Icons.assignment_outlined,
+                        Icons.assignment_rounded, 2),
                     label: 'Lamaran',
                   ),
                   BottomNavigationBarItem(
-                    icon: _buildIcon(Icons.person_outline_rounded, Icons.person_rounded, 3),
+                    icon: _buildIcon(Icons.person_outline_rounded,
+                        Icons.person_rounded, 3),
                     label: 'Profil',
                   ),
                 ],
@@ -103,12 +90,15 @@ class _NavbarComponentState extends State<navbarComponent> {
     );
   }
 
-  Widget _buildIcon(IconData unselectedIcon, IconData selectedIcon, int index) {
+  Widget _buildIcon(
+      IconData unselectedIcon, IconData selectedIcon, int index) {
     final bool isSelected = _selectedIndex == index;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
       decoration: BoxDecoration(
-        color: isSelected ? darkMaroon.withOpacity(0.12) : Colors.transparent,
+        color: isSelected
+            ? darkMaroon.withValues(alpha: 0.12)
+            : Colors.transparent,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Icon(
@@ -120,7 +110,16 @@ class _NavbarComponentState extends State<navbarComponent> {
   }
 
   Widget _buildPage(int index) {
-    if (index == 0) return const home_pelamar();
-    return _pages[index];
+    switch (index) {
+      case 0:
+        return const home_pelamar();
+      case 1:
+        return const Caripekerjaan();
+      case 2:
+        return const riwayatLamaran();
+      case 3:
+      default:
+        return const ProfilePage();
+    }
   }
 }

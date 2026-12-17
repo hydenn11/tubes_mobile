@@ -1,4 +1,3 @@
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:rekanpabrik/dummy/dummy_postingan_pekerjaan.dart';
 
 class SavedJobsApi {
@@ -33,22 +32,34 @@ class SavedJobsApi {
     },
   ];
 
-  Future<String?> _getToken() async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getString('auth_token') ?? 'dummy_token_12345';
+  int _nextSavedId() {
+    int maxId = 0;
+    for (final item in _dummySaved) {
+      final id = item['id_saved_jobs'];
+      if (id is int && id > maxId) {
+        maxId = id;
+      }
+    }
+    return maxId + 1;
   }
 
-  Future<List<Map<String, dynamic>>> getSavedJobsByIDPelamar(int idPelamar) async {
+  Future<List<Map<String, dynamic>>> getSavedJobsByIDPelamar(
+      int idPelamar) async {
     await Future.delayed(const Duration(milliseconds: 100));
-    return _dummySaved;
+    return _dummySaved
+        .where((s) => s['id_pelamar'] == idPelamar)
+        .map((s) => Map<String, dynamic>.from(s))
+        .toList();
   }
 
   Future<Map<String, dynamic>> savedJobs(
     int idPostPekerjaan,
     int idPelamar,
   ) async {
-    await Future.delayed(const Duration(milliseconds: 150));
-    final exists = _dummySaved.any((s) => s['id_post_pekerjaan'] == idPostPekerjaan);
+    await Future.delayed(const Duration(milliseconds: 120));
+    final exists = _dummySaved.any((s) =>
+        s['id_pelamar'] == idPelamar &&
+        s['id_post_pekerjaan'] == idPostPekerjaan);
     if (!exists) {
       final matched = dummyPostPekerjaan.firstWhere(
         (j) => j['id_post_pekerjaan'] == idPostPekerjaan,
@@ -56,12 +67,13 @@ class SavedJobsApi {
       );
 
       _dummySaved.add({
-        'id_saved_jobs': _dummySaved.length + 1,
+        'id_saved_jobs': _nextSavedId(),
         'id_pelamar': idPelamar,
         'id_post_pekerjaan': idPostPekerjaan,
         'posisi': matched['posisi'] ?? 'Lowongan Pekerjaan Industri',
         'lokasi': matched['lokasi'] ?? 'Kawasan Industri',
-        'job_details': matched['job_details'] ?? 'Deskripsi lowongan industri manufaktur.',
+        'job_details':
+            matched['job_details'] ?? 'Deskripsi lowongan industri manufaktur.',
         'requirements': matched['requirements'] ?? 'Pengalaman relevan.',
         'status': matched['status'] ?? 'tersedia',
         'createdAt': DateTime.now().toIso8601String(),
@@ -72,7 +84,9 @@ class SavedJobsApi {
         "message": "Pekerjaan disimpan",
       };
     } else {
-      _dummySaved.removeWhere((s) => s['id_post_pekerjaan'] == idPostPekerjaan);
+      _dummySaved.removeWhere((s) =>
+          s['id_pelamar'] == idPelamar &&
+          s['id_post_pekerjaan'] == idPostPekerjaan);
       return {
         "success": true,
         "saved": false,
@@ -85,28 +99,7 @@ class SavedJobsApi {
     int idPelamar,
     int idPostPekerjaan,
   ) async {
-    await Future.delayed(const Duration(milliseconds: 150));
-    final exists = _dummySaved.any((s) => s['id_post_pekerjaan'] == idPostPekerjaan);
-    if (exists) {
-      _dummySaved.removeWhere((s) => s['id_post_pekerjaan'] == idPostPekerjaan);
-    } else {
-      final matched = dummyPostPekerjaan.firstWhere(
-        (j) => j['id_post_pekerjaan'] == idPostPekerjaan,
-        orElse: () => <String, dynamic>{},
-      );
-
-      _dummySaved.add({
-        'id_saved_jobs': _dummySaved.length + 1,
-        'id_pelamar': idPelamar,
-        'id_post_pekerjaan': idPostPekerjaan,
-        'posisi': matched['posisi'] ?? 'Lowongan Pekerjaan Industri',
-        'lokasi': matched['lokasi'] ?? 'Kawasan Industri',
-        'job_details': matched['job_details'] ?? 'Deskripsi lowongan industri manufaktur.',
-        'requirements': matched['requirements'] ?? 'Pengalaman relevan.',
-        'status': matched['status'] ?? 'tersedia',
-        'createdAt': DateTime.now().toIso8601String(),
-      });
-    }
+    await savedJobs(idPostPekerjaan, idPelamar);
     return true;
   }
 }

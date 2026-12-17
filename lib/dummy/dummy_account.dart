@@ -1,5 +1,6 @@
 List<Map<String, dynamic>> dummyAccounts = [
   {
+    'id_pelamar': 1,
     'name': 'Rafif Purnomo',
     'first_name': 'Rafif',
     'last_name': 'Purnomo',
@@ -7,8 +8,12 @@ List<Map<String, dynamic>> dummyAccounts = [
     'email': 'rafif@gmail.com',
     'password': 'password123',
     'role': 'pelamar',
+    'alamat': 'Jl. Industri Manufaktur No. 10, Cikarang',
+    'phone': '081234567890',
+    'about': 'Operator produksi berpengalaman dengan sertifikasi K3.',
   },
   {
+    'id_pelamar': 2,
     'name': 'Luthfi Ramadhan',
     'first_name': 'Luthfi',
     'last_name': 'Ramadhan',
@@ -16,8 +21,12 @@ List<Map<String, dynamic>> dummyAccounts = [
     'email': 'luthfi@gmail.com',
     'password': 'password123',
     'role': 'pelamar',
+    'alamat': 'Cikarang Selatan, Bekasi',
+    'phone': '081398765432',
+    'about': 'Lulusan Teknik Mesin yang teliti dan siap bekerja sistem shift.',
   },
   {
+    'id_perusahaan': 1,
     'name': 'PT Astra Otoparts Tbk',
     'nama_perusahaan': 'PT Astra Otoparts Tbk',
     'username': 'arvin',
@@ -29,15 +38,19 @@ List<Map<String, dynamic>> dummyAccounts = [
         'Perusahaan manufaktur terkemuka di Indonesia yang memproduksi berbagai komponen suku cadang otomotif presisi tinggi.',
   },
   {
+    'id_pelamar': 3,
     'name': 'Rakean Permana',
     'first_name': 'Rakean',
     'last_name': 'Permana',
     'username': 'rakean',
     'email': 'rakean@gmail.com',
     'password': 'password123',
-    'role': 'admin',
+    'role': 'pelamar',
+    'alamat': 'Karawang Barat, Jawa Barat',
+    'about': 'Teknisi kelistrikan industri dan perawatan mesin produksi.',
   },
   {
+    'id_perusahaan': 1,
     'name': 'PT Astra Otoparts Tbk',
     'nama_perusahaan': 'PT Astra Otoparts Tbk',
     'username': 'hrd',

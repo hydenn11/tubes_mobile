@@ -1,6 +1,7 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:rekanpabrik/components/hrd_navbar_component.dart';
 import 'package:rekanpabrik/components/navbar_component.dart';
 import 'package:rekanpabrik/pages/page.dart';
@@ -35,15 +36,17 @@ class MyApp extends StatelessWidget {
         },
       ),
       theme: ThemeData(
-          fontFamily: 'poppins',
-          canvasColor: thirdColor,
-          primaryColor: primaryColor,
-          appBarTheme: AppBarTheme(backgroundColor: primaryColor),
-          bottomNavigationBarTheme: const BottomNavigationBarThemeData(
-            backgroundColor: Colors.transparent,
-            selectedItemColor: Colors.black,
-            unselectedItemColor: Colors.white,
-          )),
+        fontFamily: GoogleFonts.poppins().fontFamily,
+        textTheme: GoogleFonts.poppinsTextTheme(Theme.of(context).textTheme),
+        canvasColor: Colors.white,
+        primaryColor: primaryColor,
+        appBarTheme: AppBarTheme(backgroundColor: primaryColor),
+        bottomNavigationBarTheme: const BottomNavigationBarThemeData(
+          backgroundColor: Colors.transparent,
+          selectedItemColor: Colors.black,
+          unselectedItemColor: Colors.white,
+        ),
+      ),
       initialRoute: '/',
       routes: {
         '/': (context) => const WellcomePage(),

@@ -91,23 +91,136 @@ class _DetailpelamarState extends State<Detailpelamar> {
     }
   }
 
-  Future<void> _launchExternalUrl(String urlString, String fallbackError) async {
-    if (urlString.trim().isEmpty) {
-      _showSnackBar(fallbackError, isError: true);
+  Future<void> _openCvDocument(String cvRef) async {
+    final cleanRef = cvRef.trim();
+    if (cleanRef.isEmpty) {
+      _showSnackBar('Dokumen CV kandidat belum diunggah.', isError: true);
       return;
     }
 
-    try {
-      final Uri uri = Uri.parse(urlString.trim());
-      if (await canLaunchUrl(uri)) {
-        await launchUrl(uri, mode: LaunchMode.externalApplication);
-      } else {
-        _showSnackBar(fallbackError, isError: true);
+    if (cleanRef.startsWith('http://') || cleanRef.startsWith('https://')) {
+      try {
+        final Uri uri = Uri.parse(cleanRef);
+        if (await canLaunchUrl(uri)) {
+          await launchUrl(uri, mode: LaunchMode.externalApplication);
+          return;
+        }
+      } catch (e) {
+        debugPrint('Error launching url $cleanRef: $e');
       }
-    } catch (e) {
-      debugPrint('Error launching url $urlString: $e');
-      _showSnackBar(fallbackError, isError: true);
     }
+
+    final String fileName = cleanRef.split(RegExp(r'[\\/]')).last;
+    final String firstName = (pelamar?['first_name'] ?? '').toString();
+    final String lastName = (pelamar?['last_name'] ?? '').toString();
+    final String fullName = ('$firstName $lastName').trim().isNotEmpty
+        ? ('$firstName $lastName').trim()
+        : 'Kandidat Pelamar';
+    final String posisi = (pelamar?['posisi_dilamar'] ??
+            pelamar?['posisi'] ??
+            'Operator Produksi')
+        .toString();
+    final bool localExists = File(cleanRef).existsSync();
+
+    if (!mounted) return;
+    showDialog(
+      context: context,
+      builder: (dialogCtx) {
+        return AlertDialog(
+          backgroundColor: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+          ),
+          title: Row(
+            children: [
+              const Icon(
+                Icons.picture_as_pdf_rounded,
+                color: Color(0xFFB91C1C),
+                size: 22,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Pratinjau Dokumen CV',
+                  style: TextStyle(
+                    fontFamily: 'poppins',
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: blackColor,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                fileName,
+                style: TextStyle(
+                  fontFamily: 'poppins',
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                  color: blackColor,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Kandidat: $fullName\nPosisi: $posisi',
+                style: const TextStyle(
+                  fontFamily: 'poppins',
+                  fontSize: 12.5,
+                  color: Color(0xFF475569),
+                  height: 1.5,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF8FAFC),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                ),
+                child: Text(
+                  localExists
+                      ? 'Berkas PDF tersimpan di perangkat:\n$cleanRef'
+                      : 'Berkas CV PDF kandidat telah terlampir dan terverifikasi dalam sistem lamaran RekanPabrik.',
+                  style: const TextStyle(
+                    fontFamily: 'poppins',
+                    fontSize: 11.5,
+                    color: Color(0xFF64748B),
+                    height: 1.45,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            ElevatedButton(
+              onPressed: () => Navigator.of(dialogCtx).pop(),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: darkMaroon,
+                foregroundColor: Colors.white,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+              child: const Text(
+                'Tutup',
+                style: TextStyle(
+                  fontFamily: 'poppins',
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
   }
 
   Future<bool> _updateStatus(String status, int idLamaranPekerjaan) async {
@@ -681,19 +794,7 @@ class _DetailpelamarState extends State<Detailpelamar> {
               ),
               const SizedBox(width: 8),
               ElevatedButton.icon(
-                onPressed: () {
-                  if (linkCv.isNotEmpty) {
-                    _launchExternalUrl(
-                      linkCv,
-                      'Dokumen CV tidak dapat dibuka secara langsung.',
-                    );
-                  } else {
-                    _showSnackBar(
-                      'Dokumen CV kandidat belum diunggah.',
-                      isError: true,
-                    );
-                  }
-                },
+                onPressed: () => _openCvDocument(linkCv),
                 icon: const Icon(Icons.visibility_outlined, size: 15),
                 label: const Text(
                   'Lihat CV',

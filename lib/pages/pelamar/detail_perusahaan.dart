@@ -10,180 +10,311 @@ class DetailPerusahaan extends StatefulWidget {
 }
 
 class _DetailPerusahaanState extends State<DetailPerusahaan> {
-  var user;
-  Map<String, dynamic>? selectedJob;
+  Map<String, dynamic>? company;
+  List<Map<String, dynamic>> companyJobs = [];
   bool isLoading = true;
-  String defaultFotoIMG = 'assets/img/iconRekanPabrik.png';
 
   @override
   void initState() {
     super.initState();
-    _fetchJobDetails();
-    initUser();
+    _fetchCompanyDetails();
   }
 
-  Future<void> initUser() async {
+  Future<void> _fetchCompanyDetails() async {
     try {
-      var response = await meAPI().getUserProfile();
-      if (!mounted) return;
-
-      if (response['status'] == true && response['data'] != null) {
-        setState(() {
-          user = response['data'];
-          isLoading = false;
-        });
-      } else {
-        setState(() {
-          isLoading = false;
-        });
-        ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('Anda belum login')));
-        Navigator.pushNamed(context, '/login');
-      }
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        isLoading = false;
-      });
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Anda belum login')));
-      Navigator.pushNamed(context, '/login');
-    }
-  }
-
-  Future<void> _fetchJobDetails() async {
-    try {
-      List<Map<String, dynamic>> jobDetails =
+      final details =
           await PerusahaanAPI().getPerusahaanByIDPerusahaan(widget.companyId);
-      if (jobDetails.isNotEmpty) {
-        setState(() {
-          selectedJob = jobDetails.first;
-          isLoading = false;
-        });
-      } else {
-        setState(() {
-          isLoading = false;
-        });
-      }
+      final jobs = await Postingpekerjaanapi().getPostPekerjaan(widget.companyId);
+      if (!mounted) return;
+      setState(() {
+        company = details.isNotEmpty ? details.first : null;
+        companyJobs = jobs
+            .where((j) =>
+                (j['status'] ?? 'tersedia').toString().toLowerCase() !=
+                'ditutup')
+            .toList();
+        isLoading = false;
+      });
     } catch (e) {
-      print("Error loading job details: $e");
+      if (!mounted) return;
       setState(() {
         isLoading = false;
       });
     }
+  }
+
+  Widget _buildCompanyLogo(String? path) {
+    final Widget fallback = Icon(
+      Icons.business_rounded,
+      size: 44,
+      color: darkMaroon,
+    );
+    if (path == null || path.trim().isEmpty) return fallback;
+    final clean = path.trim();
+    if (clean.startsWith('http://') || clean.startsWith('https://')) {
+      return Image.network(
+        clean,
+        width: 96,
+        height: 96,
+        fit: BoxFit.cover,
+        errorBuilder: (_, __, ___) => fallback,
+      );
+    }
+    if (clean.startsWith('assets/')) {
+      return Image.asset(
+        clean,
+        width: 96,
+        height: 96,
+        fit: BoxFit.cover,
+        errorBuilder: (_, __, ___) => fallback,
+      );
+    }
+    final file = File(clean);
+    if (file.existsSync()) {
+      return Image.file(
+        file,
+        width: 96,
+        height: 96,
+        fit: BoxFit.cover,
+        errorBuilder: (_, __, ___) => fallback,
+      );
+    }
+    return fallback;
   }
 
   @override
   Widget build(BuildContext context) {
     if (isLoading) {
       return Scaffold(
-        backgroundColor: primaryColor,
-        appBar: AppBar(
-          title: const Text("Detail Perusahaan"),
-        ),
+        backgroundColor: Colors.white,
+        appBar: _buildAppBar(),
         body: Center(
-          child: CircularProgressIndicator(color: thirdColor),
+          child: CircularProgressIndicator(color: darkMaroon),
         ),
       );
     }
 
-    if (selectedJob == null) {
+    if (company == null) {
       return Scaffold(
-        backgroundColor: primaryColor,
-        appBar: AppBar(
-          title: const Text("Detail Perusahaan"),
-        ),
-        body: const Center(
+        backgroundColor: Colors.white,
+        appBar: _buildAppBar(),
+        body: Center(
           child: Text(
             "Data perusahaan tidak ditemukan.",
-            style: TextStyle(fontSize: 18, color: Colors.white),
+            style: TextStyle(
+              fontFamily: 'poppins',
+              fontSize: 14,
+              color: greyColor,
+            ),
           ),
         ),
       );
     }
 
+    final String namaPerusahaan =
+        (company!['nama_perusahaan'] ?? 'Perusahaan').toString();
+    final String alamat =
+        (company!['alamat'] ?? 'Kawasan Industri').toString();
+    final String aboutMe =
+        (company!['about_me'] ?? 'Perusahaan industri manufaktur.').toString();
+    final int jumlahLowongan = companyJobs.isNotEmpty
+        ? companyJobs.length
+        : (company!['jumlah_posting'] as int? ?? 0);
+
     return Scaffold(
-        backgroundColor: primaryColor,
-        appBar: AppBar(
-          backgroundColor: primaryColor,
-        ),
-        body: Container(
-          padding: const EdgeInsets.all(16.0),
-          alignment: Alignment.topCenter,
-          child: Column(
-            children: [
-              Align(
-                  child: Column(
+      backgroundColor: Colors.white,
+      appBar: _buildAppBar(),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+          children: [
+            Center(
+              child: Column(
                 children: [
-                  selectedJob!['profile_pict'] != null &&
-                          selectedJob!['profile_pict'].toString().isNotEmpty
-                      ? Image.network(
-                          selectedJob!['profile_pict'],
-                          height: 200,
-                          width: 200,
-                          fit: BoxFit.cover,
-                        )
-                      : Image.asset(
-                          defaultFotoIMG,
-                          height: 200,
-                          width: 200,
-                          fit: BoxFit.cover,
-                        ),
-                  const SizedBox(height: 20),
+                  Container(
+                    width: 96,
+                    height: 96,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: const Color(0xFFF8FAFC),
+                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                    ),
+                    child: ClipOval(
+                      child: _buildCompanyLogo(
+                        company!['profile_pict']?.toString(),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
                   Text(
-                    selectedJob!['nama_perusahaan'].toString(),
-                    style: const TextStyle(fontSize: 40, fontWeight: FontWeight.bold),
+                    namaPerusahaan,
                     textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontFamily: 'poppins',
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                      color: blackColor,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(
+                        Icons.location_on_outlined,
+                        size: 16,
+                        color: Color(0xFF64748B),
+                      ),
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Text(
+                          alamat,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontFamily: 'poppins',
+                            fontSize: 13,
+                            color: Color(0xFF64748B),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: darkMaroon.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      '$jumlahLowongan Lowongan Tersedia',
+                      style: TextStyle(
+                        fontFamily: 'poppins',
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: darkMaroon,
+                      ),
+                    ),
                   ),
                 ],
-              )),
-              Container(
-                child: Column(
-                  children: [
-                    Text(
-                      '${selectedJob!['alamat'].toString()} Lowongan',
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(
-                      height: 20,
-                    ),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            '${selectedJob!['about_me'].toString()}',
-                            textAlign: TextAlign.start,
-                            style: const TextStyle(
-                                fontSize: 20, fontWeight: FontWeight.w400),
-                          ),
-                          const SizedBox(height: 20),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 5), // Padding di dalam Container
-                            decoration: BoxDecoration(
-                              color: const Color.fromRGBO(
-                                  217, 217, 217, 100), // Warna latar belakang
-                              borderRadius:
-                                  BorderRadius.circular(10), // Border radius
-                            ),
-                            child: Text(
-                              '${selectedJob!['jumlah_posting'].toString()} Lowongan',
-                              style: const TextStyle(
-                                color: Colors.black, // Warna teks
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    )
-                  ],
+              ),
+            ),
+            const SizedBox(height: 24),
+            const Divider(color: Color(0xFFE2E8F0), height: 1),
+            const SizedBox(height: 20),
+            Text(
+              "Tentang Perusahaan",
+              style: TextStyle(
+                fontFamily: 'poppins',
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: blackColor,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              aboutMe,
+              style: const TextStyle(
+                fontFamily: 'poppins',
+                fontSize: 13.5,
+                color: Color(0xFF475569),
+                height: 1.55,
+              ),
+            ),
+            if (companyJobs.isNotEmpty) ...[
+              const SizedBox(height: 24),
+              const Divider(color: Color(0xFFE2E8F0), height: 1),
+              const SizedBox(height: 20),
+              Text(
+                "Lowongan Terbuka",
+                style: TextStyle(
+                  fontFamily: 'poppins',
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: blackColor,
                 ),
-              )
+              ),
+              const SizedBox(height: 12),
+              ...companyJobs.map((job) {
+                final int jobId = job['id_post_pekerjaan'] ?? 1;
+                return Container(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF8FAFC),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                  ),
+                  child: ListTile(
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => detailPekerjaan(jobId: jobId),
+                        ),
+                      );
+                    },
+                    title: Text(
+                      (job['posisi'] ?? 'Lowongan').toString(),
+                      style: TextStyle(
+                        fontFamily: 'poppins',
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: blackColor,
+                      ),
+                    ),
+                    subtitle: Text(
+                      (job['lokasi'] ?? alamat).toString(),
+                      style: const TextStyle(
+                        fontFamily: 'poppins',
+                        fontSize: 12,
+                        color: Color(0xFF64748B),
+                      ),
+                    ),
+                    trailing: Icon(
+                      Icons.arrow_forward_ios_rounded,
+                      size: 14,
+                      color: darkMaroon,
+                    ),
+                  ),
+                );
+              }),
             ],
-          ),
-        ));
+          ],
+        ),
+      ),
+    );
+  }
+
+  AppBar _buildAppBar() {
+    return AppBar(
+      elevation: 0,
+      backgroundColor: Colors.white,
+      scrolledUnderElevation: 0,
+      leading: IconButton(
+        icon: Icon(
+          Icons.arrow_back_ios_new_rounded,
+          color: blackColor,
+          size: 20,
+        ),
+        onPressed: () => Navigator.pop(context),
+      ),
+      title: Text(
+        "Detail Perusahaan",
+        style: TextStyle(
+          fontFamily: 'poppins',
+          fontSize: 18,
+          fontWeight: FontWeight.bold,
+          color: blackColor,
+        ),
+      ),
+      bottom: PreferredSize(
+        preferredSize: const Size.fromHeight(1),
+        child: Container(
+          color: const Color(0xFFF1F5F9),
+          height: 1,
+        ),
+      ),
+    );
   }
 }

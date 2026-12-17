@@ -29,7 +29,12 @@ class _homePelamar extends State<home_pelamar> {
         final apps = await MelamarPekerjaanapi()
             .gethistoryLamaran(user['id_pelamar'] ?? 1);
         myApplications = apps;
-        recommendedJobs = List<Map<String, dynamic>>.from(dummyPostPekerjaan);
+        recommendedJobs = dummyPostPekerjaan
+            .where((j) =>
+                (j['status'] ?? 'tersedia').toString().toLowerCase() !=
+                'ditutup')
+            .map((j) => Map<String, dynamic>.from(j))
+            .toList();
       } else {
         errorMessage = userRes['message'] ?? "Gagal memuat profil pelamar.";
       }
@@ -456,9 +461,11 @@ class _homePelamar extends State<home_pelamar> {
                 children: [
                   Row(
                     children: [
-                      _statusDot(const Color(0xFF10B981), "Diterima"),
+                      _statusDot(
+                          const Color(0xFF10B981), "Diterima ($diterimaCount)"),
                       const SizedBox(width: 12),
-                      _statusDot(const Color(0xFFF59E0B), "Diproses"),
+                      _statusDot(
+                          const Color(0xFFF59E0B), "Diproses ($diprosesCount)"),
                     ],
                   ),
 

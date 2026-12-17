@@ -1,92 +1,135 @@
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:rekanpabrik/api/posting_pekerjaan_api.dart';
+import 'package:rekanpabrik/dummy/dummy_account.dart';
+import 'package:rekanpabrik/dummy/dummy_perusahaan.dart';
+import 'package:rekanpabrik/dummy/dummy_postingan_pekerjaan.dart';
 
 class MelamarPekerjaanapi {
   final String apiUrl = 'dummy_mode';
 
-  static final List<Map<String, dynamic>> _dummyHistory = [
-    {
-      'id_lamaran_pekerjaan': 1,
-      'nama_perusahaan': 'PT Astra Otoparts Tbk',
-      'posisi': 'Operator Produksi (Assembly)',
-      'status_lamaran': 'diterima',
-      'createdAt': '2024-10-15T08:30:00.000',
-      'first_name': 'Rafif',
-      'last_name': 'Purnomo',
-    },
-    {
-      'id_lamaran_pekerjaan': 2,
-      'nama_perusahaan': 'PT Mayora Indah Tbk',
-      'posisi': 'Quality Control (QC) Inspector',
-      'status_lamaran': 'diproses',
-      'createdAt': '2024-10-12T10:00:00.000',
-      'first_name': 'Rafif',
-      'last_name': 'Purnomo',
-    },
-    {
-      'id_lamaran_pekerjaan': 3,
-      'nama_perusahaan': 'PT Toyota Motor Manufacturing',
-      'posisi': 'Teknisi Maintenance Mesin CNC',
-      'status_lamaran': 'ditolak',
-      'createdAt': '2024-10-08T14:20:00.000',
-      'first_name': 'Rafif',
-      'last_name': 'Purnomo',
-    },
-    {
-      'id_lamaran_pekerjaan': 4,
-      'nama_perusahaan': 'PT Unilever Indonesia Tbk',
-      'posisi': 'Operator Line Packaging',
-      'status_lamaran': 'diproses',
-      'createdAt': '2024-10-05T09:15:00.000',
-      'first_name': 'Rafif',
-      'last_name': 'Purnomo',
-    },
-    {
-      'id_lamaran_pekerjaan': 5,
-      'nama_perusahaan': 'PT Kalbe Farma Tbk',
-      'posisi': 'Operator Produksi Farmasi',
-      'status_lamaran': 'diterima',
-      'createdAt': '2024-10-02T11:00:00.000',
-      'first_name': 'Rafif',
-      'last_name': 'Purnomo',
-    },
-    {
-      'id_lamaran_pekerjaan': 6,
-      'nama_perusahaan': 'PT Denso Indonesia',
-      'posisi': 'Teknisi Stamping & Tooling',
-      'status_lamaran': 'ditolak',
-      'createdAt': '2024-09-28T16:30:00.000',
-      'first_name': 'Rafif',
-      'last_name': 'Purnomo',
-    },
-  ];
-
-  Future<String?> _getToken() async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getString('auth_token') ?? 'dummy_token_12345';
-  }
-
   Future<List<Map<String, dynamic>>> gethistoryLamaran(int idPelamar) async {
     await Future.delayed(const Duration(milliseconds: 100));
-    return _dummyHistory;
+    return Postingpekerjaanapi.dummyPelamar
+        .where((item) => item['id_pelamar'] == idPelamar)
+        .map((item) => Map<String, dynamic>.from(item))
+        .toList();
   }
 
   Future<Map<String, dynamic>> lamarPekerjaan(
       int idPostPekerjaan, int idPelamar) async {
-    await Future.delayed(const Duration(milliseconds: 200));
-    _dummyHistory.insert(0, {
-      'id_lamaran_pekerjaan': _dummyHistory.length + 1,
-      'nama_perusahaan': 'PT Nusantara Sejahtera',
-      'posisi': 'Lowongan Pekerjaan Industri',
+    await Future.delayed(const Duration(milliseconds: 150));
+
+    final alreadyApplied = Postingpekerjaanapi.dummyPelamar.any(
+      (item) =>
+          item['id_pelamar'] == idPelamar &&
+          item['id_post_pekerjaan'] == idPostPekerjaan,
+    );
+    if (alreadyApplied) {
+      return {
+        "success": false,
+        "message": "Anda sudah mengajukan lamaran untuk lowongan ini.",
+      };
+    }
+
+    final matchedJob = dummyPostPekerjaan.firstWhere(
+      (j) => j['id_post_pekerjaan'] == idPostPekerjaan,
+      orElse: () => <String, dynamic>{},
+    );
+
+    if (matchedJob.isEmpty) {
+      return {
+        "success": false,
+        "message": "Data lowongan pekerjaan tidak ditemukan.",
+      };
+    }
+
+    final jobStatus =
+        (matchedJob['status'] ?? 'tersedia').toString().toLowerCase();
+    if (jobStatus == 'ditutup') {
+      return {
+        "success": false,
+        "message": "Maaf, lowongan pekerjaan ini sudah ditutup.",
+      };
+    }
+
+    final int idPerusahaan = matchedJob['id_perusahaan'] ?? 1;
+    final matchedCompany = dummyPerusahaan.firstWhere(
+      (c) => c['id'] == idPerusahaan,
+      orElse: () => <String, dynamic>{},
+    );
+    final String namaPerusahaan = (matchedCompany['namaPerusahaanAsli'] ??
+            matchedCompany['nama'] ??
+            'PT Manufaktur Industri')
+        .toString();
+    final String posisi =
+        (matchedJob['posisi'] ?? 'Lowongan Pekerjaan Industri').toString();
+
+    final prefs = await SharedPreferences.getInstance();
+    final matchedAccount = dummyAccounts.firstWhere(
+      (acc) => acc['id_pelamar'] == idPelamar,
+      orElse: () => <String, dynamic>{},
+    );
+
+    final String firstName = prefs.getString('user_first_name') ??
+        matchedAccount['first_name']?.toString() ??
+        'Pelamar';
+    final String lastName = prefs.getString('user_last_name') ??
+        matchedAccount['last_name']?.toString() ??
+        '';
+    final String email = prefs.getString('user_email') ??
+        matchedAccount['email']?.toString() ??
+        'pelamar@rekanpabrik.com';
+    final String profilePict = prefs.getString('user_profile_pict') ??
+        matchedAccount['profile_pict']?.toString() ??
+        'assets/img/defaultPict.png';
+    final String cvPath = prefs.getString('user_curriculum_vitae') ??
+        prefs.getString('user_cv') ??
+        matchedAccount['curriculum_vitae']?.toString() ??
+        matchedAccount['cv']?.toString() ??
+        '';
+    final String aboutMe = prefs.getString('user_about') ??
+        matchedAccount['about']?.toString() ??
+        'Pencari kerja industri manufaktur & pabrik.';
+    final String phone = prefs.getString('user_phone') ??
+        matchedAccount['phone']?.toString() ??
+        '081234567890';
+    final String alamat = prefs.getString('user_alamat') ??
+        matchedAccount['alamat']?.toString() ??
+        'Indonesia';
+
+    int maxId = 0;
+    for (final item in Postingpekerjaanapi.dummyPelamar) {
+      final id = item['id_lamaran_pekerjaan'];
+      if (id is int && id > maxId) {
+        maxId = id;
+      }
+    }
+
+    Postingpekerjaanapi.dummyPelamar.insert(0, {
+      'id_lamaran_pekerjaan': maxId + 1,
+      'id_pelamar': idPelamar,
+      'id_post_pekerjaan': idPostPekerjaan,
+      'id_perusahaan': idPerusahaan,
+      'nama_perusahaan': namaPerusahaan,
+      'posisi': posisi,
+      'posisi_dilamar': posisi,
       'status_lamaran': 'diproses',
+      'status': 'diproses',
       'createdAt': DateTime.now().toIso8601String(),
-      'first_name': 'Rafif',
-      'last_name': 'Purnomo',
+      'first_name': firstName,
+      'last_name': lastName,
+      'email': email,
+      'profile_pict': profilePict,
+      'link_cv': cvPath,
+      'curriculum_vitae': cvPath,
+      'about_me': aboutMe,
+      'nomor_telpon': phone,
+      'alamat': alamat,
     });
 
     return {
       "success": true,
-      "message": "Lamaran berhasil dikirim (Mode Frontend)",
+      "message": "Lamaran ke $namaPerusahaan berhasil dikirim!",
     };
   }
 
@@ -94,31 +137,27 @@ class MelamarPekerjaanapi {
       int idPostingan) async {
     await Future.delayed(const Duration(milliseconds: 100));
 
-    final history = _dummyHistory.firstWhere(
+    final history = Postingpekerjaanapi.dummyPelamar.firstWhere(
       (element) => element['id_lamaran_pekerjaan'] == idPostingan,
-      orElse: () => _dummyHistory.isNotEmpty
-          ? _dummyHistory.first
-          : {
-              'id_lamaran_pekerjaan': idPostingan,
-              'nama_perusahaan': 'PT Astra Otoparts Tbk',
-              'posisi': 'Operator Produksi (Assembly)',
-              'status_lamaran': 'diproses',
-              'status': 'diproses',
-              'createdAt': DateTime.now().toIso8601String(),
-              'first_name': 'Rafif',
-              'last_name': 'Purnomo',
-            },
+      orElse: () => <String, dynamic>{},
     );
 
+    if (history.isEmpty) {
+      return {};
+    }
+
+    final statusVal =
+        history['status_lamaran'] ?? history['status'] ?? 'diproses';
     return {
       'id_lamaran_pekerjaan': history['id_lamaran_pekerjaan'] ?? idPostingan,
+      'id_post_pekerjaan': history['id_post_pekerjaan'],
       'nama_perusahaan': history['nama_perusahaan'] ?? 'PT Rekan Pabrik',
       'posisi': history['posisi'] ?? 'Operator Produksi',
-      'status': history['status_lamaran'] ?? history['status'] ?? 'diproses',
-      'status_lamaran': history['status_lamaran'] ?? history['status'] ?? 'diproses',
+      'status': statusVal,
+      'status_lamaran': statusVal,
       'createdAt': history['createdAt'] ?? DateTime.now().toIso8601String(),
-      'first_name': history['first_name'] ?? 'Rafif',
-      'last_name': history['last_name'] ?? 'Purnomo',
+      'first_name': history['first_name'] ?? '',
+      'last_name': history['last_name'] ?? '',
     };
   }
 
@@ -127,16 +166,13 @@ class MelamarPekerjaanapi {
     int idLamaranPekerjaan,
   ) async {
     await Future.delayed(const Duration(milliseconds: 150));
-    final index = _dummyHistory.indexWhere(
-        (element) => element['id_lamaran_pekerjaan'] == idLamaranPekerjaan);
-    if (index != -1) {
-      _dummyHistory[index]['status_lamaran'] = status;
-    }
     final pIndex = Postingpekerjaanapi.dummyPelamar.indexWhere(
         (element) => element['id_lamaran_pekerjaan'] == idLamaranPekerjaan);
     if (pIndex != -1) {
       Postingpekerjaanapi.dummyPelamar[pIndex]['status_lamaran'] = status;
+      Postingpekerjaanapi.dummyPelamar[pIndex]['status'] = status;
+      return true;
     }
-    return true;
+    return false;
   }
 }
