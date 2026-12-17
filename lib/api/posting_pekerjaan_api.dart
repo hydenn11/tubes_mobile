@@ -1,6 +1,6 @@
-import 'package:shared_preferences/shared_preferences.dart';
-import 'package:rekanpabrik/dummy/dummy_postingan_pekerjaan.dart';
+import 'package:rekanpabrik/dummy/dummy_lamaran.dart';
 import 'package:rekanpabrik/dummy/dummy_perusahaan.dart';
+import 'package:rekanpabrik/dummy/dummy_postingan_pekerjaan.dart';
 
 class Postingpekerjaanapi {
   final String apiUrl = 'dummy_mode';
@@ -11,13 +11,20 @@ class Postingpekerjaanapi {
       final idPerusahaan = item['id_perusahaan'] ?? 1;
       final matchCompany = dummyPerusahaan.firstWhere(
         (c) => c['id'] == idPerusahaan,
-        orElse: () => {'nama': 'PT Nusantara Sejahtera', 'namaPerusahaanAsli': 'PT Nusantara Sejahtera'},
+        orElse: () => {
+          'nama': 'PT Nusantara Sejahtera',
+          'namaPerusahaanAsli': 'PT Nusantara Sejahtera'
+        },
       );
-      final namaPerusahaan = matchCompany['namaPerusahaanAsli'] ?? matchCompany['nama'] ?? 'PT Nusantara Sejahtera';
+      final namaPerusahaan = matchCompany['namaPerusahaanAsli'] ??
+          matchCompany['nama'] ??
+          'PT Nusantara Sejahtera';
 
       String createdAtStr = '2024-10-01T08:00:00.000';
       if (item['createdAt'] is DateTime) {
         createdAtStr = (item['createdAt'] as DateTime).toIso8601String();
+      } else if (item['createdAt'] is String) {
+        createdAtStr = item['createdAt'] as String;
       }
 
       return {
@@ -25,8 +32,13 @@ class Postingpekerjaanapi {
         'id_perusahaan': idPerusahaan,
         'posisi': item['posisi'] ?? 'Operator Produksi',
         'lokasi': item['lokasi'] ?? 'Cikarang, Jawa Barat',
-        'job_details': item['job_details'] ?? 'Menjalankan operasional produksi sesuai SOP.',
-        'requirements': item['requirements'] ?? 'Pendidikan minimal SMA/SMK sederajat.',
+        'tipe': item['tipe'] ?? 'Penuh Waktu',
+        'gaji': item['gaji'] ?? 'Sesuai UMR/UMK',
+        'bidang': item['bidang'] ?? 'Manufaktur & Pabrik',
+        'job_details':
+            item['job_details'] ?? 'Menjalankan operasional produksi sesuai SOP.',
+        'requirements':
+            item['requirements'] ?? 'Pendidikan minimal SMA/SMK sederajat.',
         'status': item['status'] ?? 'tersedia',
         'createdAt': createdAtStr,
         'nama_perusahaan': namaPerusahaan,
@@ -37,17 +49,13 @@ class Postingpekerjaanapi {
   Future<List<Map<String, dynamic>>> getPostPekerjaan(int idPerusahaan) async {
     await Future.delayed(const Duration(milliseconds: 100));
     final list = _formatJobsList();
-    final filtered = list.where((j) => j['id_perusahaan'] == idPerusahaan).toList();
-    if (filtered.isNotEmpty) return filtered;
-    return list;
+    return list.where((j) => j['id_perusahaan'] == idPerusahaan).toList();
   }
 
   Future<List<Map<String, dynamic>>> detailsJob(int idPostingan) async {
     await Future.delayed(const Duration(milliseconds: 100));
     final list = _formatJobsList();
-    final match = list.where((j) => j['id_post_pekerjaan'] == idPostingan).toList();
-    if (match.isNotEmpty) return match;
-    return list.take(1).toList();
+    return list.where((j) => j['id_post_pekerjaan'] == idPostingan).toList();
   }
 
   Future<bool> postingPekerjaann(
@@ -55,16 +63,30 @@ class Postingpekerjaanapi {
     String posisi,
     String lokasi,
     String jobDetails,
-    String requirements,
-  ) async {
-    await Future.delayed(const Duration(milliseconds: 200));
+    String requirements, {
+    String tipe = 'Penuh Waktu',
+    String gaji = 'Sesuai UMR/UMK',
+    String bidang = 'Manufaktur & Pabrik',
+  }) async {
+    await Future.delayed(const Duration(milliseconds: 150));
+    int maxId = 0;
+    for (final job in dummyPostPekerjaan) {
+      final id = job['id_post_pekerjaan'];
+      if (id is int && id > maxId) {
+        maxId = id;
+      }
+    }
+
     dummyPostPekerjaan.insert(0, {
-      'id_post_pekerjaan': dummyPostPekerjaan.length + 1,
+      'id_post_pekerjaan': maxId + 1,
       'id_perusahaan': idPerusahaan,
-      'posisi': posisi,
-      'lokasi': lokasi,
-      'job_details': jobDetails,
-      'requirements': requirements,
+      'posisi': posisi.trim(),
+      'lokasi': lokasi.trim(),
+      'tipe': tipe.trim().isNotEmpty ? tipe.trim() : 'Penuh Waktu',
+      'gaji': gaji.trim().isNotEmpty ? gaji.trim() : 'Sesuai UMR/UMK',
+      'bidang': bidang.trim().isNotEmpty ? bidang.trim() : 'Manufaktur & Pabrik',
+      'job_details': jobDetails.trim(),
+      'requirements': requirements.trim(),
       'status': 'tersedia',
       'createdAt': DateTime.now(),
     });
@@ -77,76 +99,41 @@ class Postingpekerjaanapi {
         (element) => element['id_post_pekerjaan'] == idPostPekerjaan);
     if (index != -1) {
       dummyPostPekerjaan[index]['status'] = status;
+      return true;
     }
-    return true;
+    return false;
   }
 
   Future<List<Map<String, dynamic>>> getPelamarByCompanyId(
       int idPerusahaan) async {
     await Future.delayed(const Duration(milliseconds: 100));
-    return [
-      {
-        'id_lamaran_pekerjaan': 1,
-        'id_pelamar': 1,
-        'first_name': 'Rafif',
-        'last_name': 'Purnomo',
-        'email': 'rafif@gmail.com',
-        'profile_pict': 'assets/img/defaultPict.png',
-        'link_cv': 'assets/docs/cv_rafif.pdf',
-        'status_lamaran': 'diproses',
-        'posisi_dilamar': 'Software Engineer',
-        'posisi': 'Software Engineer',
-        'nama_perusahaan': 'PT Nusantara Sejahtera',
-        'createdAt': '2024-10-15T08:30:00.000',
-      },
-      {
-        'id_lamaran_pekerjaan': 2,
-        'id_pelamar': 2,
-        'first_name': 'Budi',
-        'last_name': 'Santoso',
-        'email': 'budi@gmail.com',
-        'profile_pict': 'assets/img/defaultPict.png',
-        'link_cv': 'assets/docs/cv_budi.pdf',
-        'status_lamaran': 'diterima',
-        'posisi_dilamar': 'Marketing Manager',
-        'posisi': 'Marketing Manager',
-        'nama_perusahaan': 'PT Nusantara Sejahtera',
-        'createdAt': '2024-10-16T09:15:00.000',
-      },
-      {
-        'id_lamaran_pekerjaan': 3,
-        'id_pelamar': 3,
-        'first_name': 'Siti',
-        'last_name': 'Aminah',
-        'email': 'siti@gmail.com',
-        'profile_pict': 'assets/img/defaultPict.png',
-        'link_cv': 'assets/docs/cv_siti.pdf',
-        'status_lamaran': 'ditolak',
-        'posisi_dilamar': 'Data Analyst',
-        'posisi': 'Data Analyst',
-        'nama_perusahaan': 'PT Nusantara Sejahtera',
-        'createdAt': '2024-10-17T11:00:00.000',
-      },
-    ];
+    return dummyLamaran
+        .where((item) => item['id_perusahaan'] == idPerusahaan)
+        .map((item) => Map<String, dynamic>.from(item))
+        .toList();
   }
 
   Future<Map<String, dynamic>> getDetailPelamar(int idLamaranPekerjaan) async {
     await Future.delayed(const Duration(milliseconds: 100));
-    return {
-      'id_lamaran_pekerjaan': idLamaranPekerjaan,
-      'id_pelamar': 1,
-      'first_name': 'Rafif',
-      'last_name': 'Purnomo',
-      'email': 'rafif@gmail.com',
-      'profile_pict': 'assets/img/defaultPict.png',
-      'link_cv': 'assets/docs/cv_rafif.pdf',
-      'status_lamaran': 'diproses',
-      'posisi_dilamar': 'Software Engineer',
-      'about_me': 'Lulusan Teknik Mesin dengan sertifikasi K3 dan pengalaman 2 tahun di manufaktur.',
-      'nomor_telpon': '081234567890',
-      'alamat': 'Jl. Industri No. 10, Cikarang',
-      'createdAt': '2024-10-15T08:30:00.000',
-    };
+    final match = dummyLamaran.firstWhere(
+      (item) => item['id_lamaran_pekerjaan'] == idLamaranPekerjaan,
+      orElse: () => {},
+    );
+    if (match.isNotEmpty) {
+      final copy = Map<String, dynamic>.from(match);
+      final statusVal = copy['status_lamaran'] ?? copy['status'] ?? 'diproses';
+      final posisiVal =
+          copy['posisi_dilamar'] ?? copy['posisi'] ?? 'Operator Produksi';
+      final cvVal = copy['curriculum_vitae'] ?? copy['link_cv'];
+      copy['status'] = statusVal;
+      copy['status_lamaran'] = statusVal;
+      copy['posisi'] = posisiVal;
+      copy['posisi_dilamar'] = posisiVal;
+      copy['curriculum_vitae'] = cvVal;
+      copy['link_cv'] = cvVal;
+      return copy;
+    }
+    return {};
   }
 
   Future<List<Map<String, dynamic>>> getAllPostPekerjaan() async {

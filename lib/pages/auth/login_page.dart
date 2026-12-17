@@ -1,8 +1,10 @@
 part of '../page.dart';
 
 class login_page extends StatefulWidget {
+  const login_page({super.key});
+
   @override
-  _loginPageState createState() => _loginPageState();
+  State<login_page> createState() => _loginPageState();
 }
 
 class _loginPageState extends State<login_page> {
@@ -16,16 +18,19 @@ class _loginPageState extends State<login_page> {
   bool passIsEror = false;
   bool isLoading = false;
 
+  @override
+  void dispose() {
+    passwordController.dispose();
+    EmailController.dispose();
+    super.dispose();
+  }
+
   bool isIdentifierValid(String identifier) {
     return identifier.trim().isNotEmpty;
   }
 
   bool isPassValid(String pass) {
     return pass.isNotEmpty;
-  }
-
-  bool cekEmailnPass(String email, String pass) {
-    return (email.isNotEmpty && pass.isNotEmpty);
   }
 
   void LoginUser(String email, String pass) async {
@@ -60,27 +65,26 @@ class _loginPageState extends State<login_page> {
 
     if (response['status'] == true) {
       var user = await meapi.getUserProfile();
-      print("========== USER ==========");
-      print("USER RESPONSE:");
-      print(user);
-      print("==========================");
+      if (!mounted) return;
 
       if (user['status'] == true && user['data'] != null) {
-        print(user['data']);
+        setState(() {
+          isLoading = false;
+        });
         String role = user['data']['role'];
-        print("ROLE = $role");
         if (role == 'pelamar') {
-          Navigator.pushNamed(context, '/pagePelamar');
+          Navigator.pushNamedAndRemoveUntil(
+              context, '/pagePelamar', (route) => false);
         } else if (role == 'perusahaan') {
-          Navigator.pushNamed(context, '/pageHRD');
+          Navigator.pushNamedAndRemoveUntil(
+              context, '/pageHRD', (route) => false);
         } else {
-          Navigator.pushNamed(context, '/');
+          Navigator.pushNamedAndRemoveUntil(context, '/', (route) => false);
         }
       } else {
-        print('User profile retrieval failed: ${user['message']}');
         setState(() {
-          emailErrorMessage = "Email atau password salah";
-          passErrorMessage = "Email atau password salah";
+          emailErrorMessage = "Gagal memuat profil pengguna";
+          passErrorMessage = "Gagal memuat profil pengguna";
 
           mailIsEror = true;
           passIsEror = true;
@@ -88,6 +92,7 @@ class _loginPageState extends State<login_page> {
         });
       }
     } else {
+      if (!mounted) return;
       setState(() {
         emailErrorMessage = response['message'] ?? "Email atau password salah";
         passErrorMessage = response['message'] ?? "Email atau password salah";
@@ -97,10 +102,6 @@ class _loginPageState extends State<login_page> {
         isLoading = false;
       });
     }
-  }
-
-  void testing2() {
-    Navigator.pushNamed(context, '/pagePelamar');
   }
 
   @override

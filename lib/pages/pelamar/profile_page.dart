@@ -26,6 +26,15 @@ class _ProfilePageState extends State<ProfilePage> {
     initUser();
   }
 
+  @override
+  void dispose() {
+    firstNameController.dispose();
+    lastNameController.dispose();
+    emailController.dispose();
+    aboutMeController.dispose();
+    super.dispose();
+  }
+
   Future<void> initUser() async {
     setState(() {
       isLoading = true;
@@ -77,27 +86,25 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Future<void> _launchCV() async {
-    if (_cvURL != null && _cvURL!.toString().isNotEmpty) {
+    if (_cvURL != null &&
+        (_cvURL!.scheme == 'http' || _cvURL!.scheme == 'https')) {
       try {
-        bool canLaunch = await canLaunchUrl(_cvURL!);
+        final bool canLaunch = await canLaunchUrl(_cvURL!);
         if (canLaunch) {
           await launchUrl(_cvURL!, mode: LaunchMode.externalApplication);
-          if (!mounted) return;
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Membuka CV...')),
-          );
-        } else {
-          if (!mounted) return;
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Tidak dapat membuka file CV.')),
-          );
+          return;
         }
-      } catch (e) {
-        if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Gagal membuka CV: $e')),
-        );
-      }
+      } catch (_) {}
+    }
+
+    if (!mounted) return;
+    if (cvFileName != null && cvFileName!.isNotEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          content: Text('Berkas CV aktif: $cvFileName'),
+        ),
+      );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('CV belum tersedia.')),
@@ -347,30 +354,36 @@ class _ProfilePageState extends State<ProfilePage> {
               child: Row(
                 children: [
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          "CV",
-                          style: TextStyle(
-                            fontFamily: 'poppins',
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
+                    child: InkWell(
+                      onTap: hasCV ? _launchCV : null,
+                      borderRadius: BorderRadius.circular(6),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            "CV",
+                            style: TextStyle(
+                              fontFamily: 'poppins',
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          hasCV ? cvFileName! : "Belum mengunggah CV",
-                          style: TextStyle(
-                            fontFamily: 'poppins',
-                            fontSize: 11.5,
-                            fontWeight: hasCV ? FontWeight.w500 : FontWeight.normal,
-                            color: hasCV ? blackColor : const Color(0xFF64748B),
+                          const SizedBox(height: 2),
+                          Text(
+                            hasCV ? cvFileName! : "Belum mengunggah CV",
+                            style: TextStyle(
+                              fontFamily: 'poppins',
+                              fontSize: 11.5,
+                              fontWeight:
+                                  hasCV ? FontWeight.w500 : FontWeight.normal,
+                              color:
+                                  hasCV ? blackColor : const Color(0xFF64748B),
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                   TextButton(

@@ -8,9 +8,11 @@ class Homepagehrd extends StatefulWidget {
 }
 
 class _HomepagehrdState extends State<Homepagehrd> {
-  var user;
-  final String defaultFotoIMG = 'assets/img/defaultPict.png';
+  Map<String, dynamic>? user;
   bool isLoading = true;
+  int activeJobsCount = 0;
+  int totalApplicantsCount = 0;
+  int pendingApplicantsCount = 0;
 
   @override
   void initState() {
@@ -19,28 +21,44 @@ class _HomepagehrdState extends State<Homepagehrd> {
   }
 
   Future<void> initUser() async {
-    var response = await meAPI().getUserProfile();
     try {
+      final response = await meAPI().getUserProfile();
       if (response['status'] == true && response['data'] != null) {
+        final userData = Map<String, dynamic>.from(response['data']);
+        final int companyId = userData['id_perusahaan'] ?? 1;
+        final jobs = await Postingpekerjaanapi().getPostPekerjaan(companyId);
+        final applicants =
+            await Postingpekerjaanapi().getPelamarByCompanyId(companyId);
+
+        if (!mounted) return;
         setState(() {
-          user = response['data'];
+          user = userData;
+          activeJobsCount = jobs
+              .where((j) =>
+                  (j['status'] ?? 'tersedia').toString().toLowerCase() !=
+                  'ditutup')
+              .length;
+          totalApplicantsCount = applicants.length;
+          pendingApplicantsCount = applicants
+              .where((a) =>
+                  (a['status_lamaran'] ?? a['status'] ?? 'diproses')
+                      .toString()
+                      .toLowerCase() ==
+                  'diproses')
+              .length;
           isLoading = false;
         });
       } else {
         if (!mounted) return;
-        isLoading = false;
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Anda belum login ')));
-        Navigator.pushNamed(context, '/login');
-        print("Failed to retrieve user data: ${response['message']}");
+        setState(() {
+          isLoading = false;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Anda belum login.')),
+        );
+        Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
       }
     } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Anda belum login ')));
-      Navigator.pushNamed(context, '/login');
-      print("Failed to retrieve user data: ${response['message']}");
-    } finally {
       if (!mounted) return;
       setState(() {
         isLoading = false;
@@ -52,297 +70,322 @@ class _HomepagehrdState extends State<Homepagehrd> {
   Widget build(BuildContext context) {
     if (isLoading) {
       return Scaffold(
-        backgroundColor: primaryColor,
+        backgroundColor: backgroundColor,
         body: Center(
-          child: CircularProgressIndicator(
-            color: thirdColor,
-          ),
+          child: CircularProgressIndicator(color: darkMaroon),
         ),
       );
     }
 
+    final String companyName =
+        (user?['nama_perusahaan'] ?? 'Perusahaan Mitra').toString();
+    final String companyAddress =
+        (user?['alamat'] ?? 'Kawasan Industri').toString();
+
     return Scaffold(
-      backgroundColor: primaryColor,
+      backgroundColor: backgroundColor,
       body: SafeArea(
-        bottom: true,
-        child: ListView(
-          padding: EdgeInsets.symmetric(horizontal: 10),
-          children: [
-            SizedBox(
-              height: 30,
-            ),
-            Center(
-              child: Container(
-                width: 350,
-                height: 120,
+        child: RefreshIndicator(
+          color: darkMaroon,
+          onRefresh: initUser,
+          child: ListView(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+            children: [
+              Container(
+                padding: const EdgeInsets.all(18),
                 decoration: BoxDecoration(
-                  color: thirdColor,
+                  gradient: LinearGradient(
+                    colors: [darkMaroon, const Color(0xFF5A1414)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
                   borderRadius: BorderRadius.circular(20),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.1),
-                      spreadRadius: 5,
-                      blurRadius: 30,
-                      offset: Offset(0, 3),
+                      color: darkMaroon.withValues(alpha: 0.2),
+                      blurRadius: 16,
+                      offset: const Offset(0, 6),
                     ),
                   ],
                 ),
-                padding: EdgeInsets.all(20),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Column(
-                      crossAxisAlignment:
-                          CrossAxisAlignment.start, // Agar teks rata kiri
-                      mainAxisAlignment:
-                          MainAxisAlignment.center, // Vertikal di tengah
+                    Row(
                       children: [
-                        Text(
-                          "Selamat Datang!",
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontFamily: 'poppins',
-                            fontSize:
-                                20, // Ukuran font lebih kecil untuk "Welcome"
-                            fontWeight:
-                                FontWeight.bold, // Berat font lebih ringan
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                "Panel HRD Perusahaan",
+                                style: TextStyle(
+                                  color: Colors.white.withValues(alpha: 0.8),
+                                  fontFamily: 'poppins',
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                companyName,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontFamily: 'poppins',
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              const SizedBox(height: 4),
+                              Row(
+                                children: [
+                                  Icon(
+                                    Icons.location_on_outlined,
+                                    size: 14,
+                                    color: Colors.white.withValues(alpha: 0.8),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Expanded(
+                                    child: Text(
+                                      companyAddress,
+                                      style: TextStyle(
+                                        color:
+                                            Colors.white.withValues(alpha: 0.8),
+                                        fontFamily: 'poppins',
+                                        fontSize: 11.5,
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
                           ),
                         ),
-                        SizedBox(
-                            height: 5), // Jarak antara "Welcome" dan nama user
-                        Text(
-                          user['nama_perusahaan'].toString(),
-                          style: TextStyle(
+                        const SizedBox(width: 12),
+                        Container(
+                          width: 58,
+                          height: 58,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
                             color: Colors.white,
-                            fontFamily: 'poppins',
-                            fontSize: 15,
-                            fontWeight: FontWeight.bold,
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.4),
+                              width: 2,
+                            ),
+                          ),
+                          child: ClipOval(
+                            child: buildSafeImage(
+                              user?['profile_pict']?.toString(),
+                              width: 58,
+                              height: 58,
+                              fit: BoxFit.cover,
+                              fallback: Icon(
+                                Icons.business_rounded,
+                                size: 30,
+                                color: darkMaroon,
+                              ),
+                            ),
                           ),
                         ),
                       ],
                     ),
-                    CircleAvatar(
-                      radius: 40,
-                      backgroundColor: Colors.grey[200],
-                      backgroundImage: (user['profile_pict'] != null &&
-                              user['profile_pict'].isNotEmpty)
-                          ? NetworkImage(user['profile_pict'])
-                          : null,
-                      child: (user?['profile_pict'] == null ||
-                              user['profile_pict'].isEmpty)
-                          ? Icon(
-                              Icons.person,
-                              size: 40,
-                              color: Colors.grey,
-                            )
-                          : null,
+                    const SizedBox(height: 18),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 12),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: _buildStatItem(
+                              "$activeJobsCount",
+                              "Lowongan Aktif",
+                            ),
+                          ),
+                          Container(
+                            width: 1,
+                            height: 28,
+                            color: Colors.white.withValues(alpha: 0.2),
+                          ),
+                          Expanded(
+                            child: _buildStatItem(
+                              "$totalApplicantsCount",
+                              "Total Pelamar",
+                            ),
+                          ),
+                          Container(
+                            width: 1,
+                            height: 28,
+                            color: Colors.white.withValues(alpha: 0.2),
+                          ),
+                          Expanded(
+                            child: _buildStatItem(
+                              "$pendingApplicantsCount",
+                              "Perlu Ditinjau",
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
               ),
-            ),
-            SizedBox(
-              height: 30,
-            ),
-            SizedBox(
-              height: 50,
-            ),
-            Container(
-              padding: EdgeInsets.all(5),
-              decoration: BoxDecoration(
-                color: primaryColor, // Background color grey
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(
-                  color: thirdColor, // Warna border
-                  width: 2.0, // Ketebalan border
-                ), // Border radius 10
+              const SizedBox(height: 24),
+              _buildActionCard(
+                imagePath: 'assets/img/Image1.png',
+                title: "Mencari kandidat yang tepat?",
+                subtitle:
+                    "Pasang lowongan baru dan jangkau tenaga kerja industri manufaktur sesuai kualifikasi pabrik Anda.",
+                buttonLabel: "Unggah Lowongan",
+                buttonIcon: Icons.add_box_rounded,
+                targetTabIndex: 2,
               ),
-              child: Column(
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(
-                        8), // Membuat foto berbentuk rounded
-                    child: Image.asset(
-                      'assets/img/Image1.png',
-                      height: 200, // Tinggi foto
-                      width: 500, // Lebar foto
-                      fit: BoxFit.fill, // Menjaga proporsi foto
-                    ),
-                  ),
-                  SizedBox(height: 30), // Jarak antara foto dan teks
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Container(
-                      width: 250,
-                      child: Text(
-                        "Mencari kandidat yang tepat?",
-                        style: TextStyle(
-                          color: Colors.black,
-                          fontFamily: 'poppins',
-                          fontSize: 23,
-                          fontWeight: FontWeight.bold,
-                        ),
-                        softWrap: true,
-                      ),
-                    ),
-                  ),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Container(
-                      width: 250,
-                      child: Text(
-                        "Dapatkan kandidat yang sesuai dengan kriteria Anda",
-                        style: TextStyle(
-                          color: greyColor,
-                          fontFamily: 'poppins',
-                          fontSize: 14,
-                          fontWeight: FontWeight.w400,
-                        ),
-                        softWrap: true,
-                      ),
-                    ),
-                  ),
-                  SizedBox(
-                    height: 25,
-                  ),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: ElevatedButton(
-                      onPressed: () {
-                        Navigator.pushReplacement(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => const HRDnavbarComponent(
-                              initialIndex: 2,
-                            ),
-                          ),
-                        );
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: thirdColor,
-                        padding: EdgeInsets.symmetric(
-                          vertical: 10,
-                          horizontal: 50,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                      ),
-                      child: Text(
-                        'Unggah Lowongan',
-                        style: TextStyle(
-                          fontSize: 16,
-                          color: primaryColor,
-                          fontFamily: 'poppins',
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
+              const SizedBox(height: 18),
+              _buildActionCard(
+                imagePath: 'assets/img/Image2.png',
+                title: "Tinjau berkas pelamar masuk",
+                subtitle:
+                    "Periksa profil, pengalaman kerja, dan CV kandidat yang melamar ke perusahaan Anda.",
+                buttonLabel: "Lihat Pelamar",
+                buttonIcon: Icons.people_rounded,
+                targetTabIndex: 1,
               ),
-            ),
-            SizedBox(
-              height: 20,
-            ),
-            Container(
-              padding: EdgeInsets.all(5),
-              decoration: BoxDecoration(
-                color: primaryColor, // Background color grey
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(
-                  color: thirdColor, // Warna border
-                  width: 2.0, // Ketebalan border
-                ), // Border radius 10
-              ),
-              child: Column(
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(
-                        8), // Membuat foto berbentuk rounded
-                    child: Image.asset(
-                      'assets/img/Image2.png',
-                      height: 200, // Tinggi foto
-                      width: 500, // Lebar foto
-                      fit: BoxFit.fill, // Menjaga proporsi foto
-                    ),
-                  ),
-                  SizedBox(height: 30), // Jarak antara foto dan teks
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Container(
-                      width: 250,
-                      child: Text(
-                        "Telusuri kandidat yang tepat",
-                        style: TextStyle(
-                          color: Colors.black,
-                          fontFamily: 'poppins',
-                          fontSize: 23,
-                          fontWeight: FontWeight.bold,
-                        ),
-                        softWrap: true,
-                      ),
-                    ),
-                  ),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Container(
-                      width: 250,
-                      child: Text(
-                        "Periksa kandidat yang sesuai dengan kriteria Anda",
-                        style: TextStyle(
-                          color: greyColor,
-                          fontFamily: 'poppins',
-                          fontSize: 14,
-                          fontWeight: FontWeight.w400,
-                        ),
-                        softWrap: true,
-                      ),
-                    ),
-                  ),
-                  SizedBox(
-                    height: 25,
-                  ),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: ElevatedButton(
-                      onPressed: () {
-                        Navigator.pushReplacement(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => const HRDnavbarComponent(
-                              initialIndex: 2,
-                            ),
-                          ),
-                        );
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: thirdColor,
-                        padding: EdgeInsets.symmetric(
-                          vertical: 10,
-                          horizontal: 50,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                      ),
-                      child: Text(
-                        'Unggah Lowongan',
-                        style: TextStyle(
-                          fontSize: 16,
-                          color: primaryColor,
-                          fontFamily: 'poppins',
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            SizedBox(
-              height: 200,
-            )
-          ],
+              const SizedBox(height: 24),
+            ],
+          ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildStatItem(String value, String label) {
+    return Column(
+      children: [
+        Text(
+          value,
+          style: const TextStyle(
+            fontFamily: 'poppins',
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
+            color: Colors.white,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          label,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontFamily: 'poppins',
+            fontSize: 11,
+            color: Colors.white.withValues(alpha: 0.85),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildActionCard({
+    required String imagePath,
+    required String title,
+    required String subtitle,
+    required String buttonLabel,
+    required IconData buttonIcon,
+    required int targetTabIndex,
+  }) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ClipRRect(
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+            child: Image.asset(
+              imagePath,
+              height: 170,
+              width: double.infinity,
+              fit: BoxFit.cover,
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(
+                    color: blackColor,
+                    fontFamily: 'poppins',
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  subtitle,
+                  style: const TextStyle(
+                    color: Color(0xFF64748B),
+                    fontFamily: 'poppins',
+                    fontSize: 13,
+                    height: 1.4,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: double.infinity,
+                  height: 46,
+                  child: ElevatedButton.icon(
+                    onPressed: () {
+                      Navigator.pushReplacement(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => HRDnavbarComponent(
+                            initialIndex: targetTabIndex,
+                          ),
+                        ),
+                      );
+                    },
+                    icon: Icon(buttonIcon, size: 18),
+                    label: Text(
+                      buttonLabel,
+                      style: const TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                        fontFamily: 'poppins',
+                      ),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: darkMaroon,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

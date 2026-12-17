@@ -179,7 +179,7 @@ class _UploadCvState extends State<UploadCv> {
                       Container(
                         padding: const EdgeInsets.all(14),
                         decoration: BoxDecoration(
-                          color: darkMaroon.withOpacity(0.08),
+                          color: darkMaroon.withValues(alpha: 0.08),
                           shape: BoxShape.circle,
                         ),
                         child: Icon(

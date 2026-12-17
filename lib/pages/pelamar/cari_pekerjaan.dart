@@ -77,11 +77,15 @@ class _CaripekerjaanState extends State<Caripekerjaan> {
   }
 
   List<Map<String, dynamic>> _getFilteredJobs() {
+    final openJobs = dummyPostPekerjaan
+        .where((job) =>
+            (job['status'] ?? 'tersedia').toString().toLowerCase() != 'ditutup')
+        .toList();
     if (_searchQuery.trim().isEmpty) {
-      return dummyPostPekerjaan;
+      return openJobs;
     }
     final q = _searchQuery.toLowerCase().trim();
-    return dummyPostPekerjaan.where((job) {
+    return openJobs.where((job) {
       final posisi = (job['posisi'] ?? '').toString().toLowerCase();
       final lokasi = (job['lokasi'] ?? '').toString().toLowerCase();
       final bidang = (job['bidang'] ?? '').toString().toLowerCase();
@@ -217,11 +221,12 @@ class _CaripekerjaanState extends State<Caripekerjaan> {
               borderRadius: BorderRadius.circular(30), // Bentuk kapsul / pill
               elevation: 0,
               child: InkWell(
-                onTap: () {
-                  Navigator.push(
+                onTap: () async {
+                  await Navigator.push(
                     context,
                     MaterialPageRoute(builder: (_) => const savedJobs()),
                   );
+                  _initSavedJobs();
                 },
                 borderRadius: BorderRadius.circular(30),
                 child: const Padding(
@@ -282,7 +287,14 @@ class _CaripekerjaanState extends State<Caripekerjaan> {
 
             const SizedBox(height: 14),
 
-            if (filteredJobs.isEmpty)
+            if (_isLoading)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 40),
+                child: Center(
+                  child: CircularProgressIndicator(color: darkMaroon),
+                ),
+              )
+            else if (filteredJobs.isEmpty)
               Container(
                 margin: const EdgeInsets.only(top: 30),
                 padding: const EdgeInsets.all(24),
@@ -561,14 +573,15 @@ class _CaripekerjaanState extends State<Caripekerjaan> {
                       const SizedBox(width: 8),
 
                       ElevatedButton(
-                        onPressed: () {
-                          Navigator.push(
+                        onPressed: () async {
+                          await Navigator.push(
                             context,
                             MaterialPageRoute(
                               builder: (context) =>
                                   detailPekerjaan(jobId: jobId),
                             ),
                           );
+                          _initSavedJobs();
                         },
                         style: ElevatedButton.styleFrom(
                           backgroundColor: darkMaroon,

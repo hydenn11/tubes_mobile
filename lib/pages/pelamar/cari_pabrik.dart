@@ -8,60 +8,61 @@ class CariPabrik extends StatefulWidget {
 }
 
 class _CariPabrik extends State<CariPabrik> {
-  final TextEditingController searchController = TextEditingController();
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: primaryColor,
+      backgroundColor: backgroundColor,
       appBar: AppBar(
-        title: Text(''),
+        elevation: 0,
+        backgroundColor: Colors.white,
+        scrolledUnderElevation: 0,
+        leading: IconButton(
+          icon: Icon(
+            Icons.arrow_back_ios_new_rounded,
+            color: blackColor,
+            size: 20,
+          ),
+          onPressed: () => Navigator.pop(context),
+        ),
+        title: Text(
+          "Daftar Pabrik Mitra",
+          style: TextStyle(
+            fontFamily: 'poppins',
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+            color: blackColor,
+          ),
+        ),
       ),
       body: SafeArea(
-          bottom: true,
-          child: ListView(
-            padding: EdgeInsets.symmetric(horizontal: 10),
-            children: [
-              SizedBox(
-                height: 10,
+        child: ListView(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+          children: [
+            Text(
+              "Temukan Perusahaan Terbaik",
+              style: TextStyle(
+                fontFamily: 'poppins',
+                fontSize: 22,
+                fontWeight: FontWeight.w800,
+                color: blackColor,
               ),
-              Container(
-                child: Column(
-                  children: [
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        "Temukan Perusahaan Terbaik",
-                        style: TextStyle(
-                            fontSize: 30,
-                            fontWeight: FontWeight.bold,
-                            color: thirdColor),
-                      ),
-                    ),
-                    SizedBox(
-                      height: 10,
-                    ),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        "Mencari pekerjaan pabrik yang sempurna? Baik Anda seorang pekerja terampil atau baru memulai karier, menemukan peluang yang tepat bisa jadi sulit. Platform kami mempermudahnya dengan menghubungkan para pencari kerja dengan perusahaan manufaktur terkemuka di industri ini.",
-                        style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.normal,
-                            color: thirdColor),
-                      ),
-                    ),
-                  ],
-                ),
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              "Jelajahi profil perusahaan manufaktur dan kawasan industri terkemuka yang membuka peluang kerja di RekanPabrik.",
+              style: TextStyle(
+                fontFamily: 'poppins',
+                fontSize: 13,
+                color: Color(0xFF64748B),
+                height: 1.4,
               ),
-              SizedBox(
-                height: 30,
-              ),
-              searchBarCariPabrik(),
-              SizedBox(
-                height: 30,
-              ),
-            ],
-          )),
+            ),
+            const SizedBox(height: 18),
+            const searchBarCariPabrik(),
+            const SizedBox(height: 24),
+          ],
+        ),
+      ),
     );
   }
 }

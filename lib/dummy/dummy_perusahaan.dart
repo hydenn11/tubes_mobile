@@ -69,4 +69,14 @@ List<Map<String, dynamic>> dummyPerusahaan = [
     'alamat': 'Kawasan Industri Pulo Gadung, Jakarta Timur',
     'jumlahLowongan': 9
   },
+  {
+    'id': 8,
+    'img': 'assets/img/logoRekanPabrik.png',
+    'nama': 'PT Sentosa Makmur',
+    'namaPerusahaanAsli': 'PT Sentosa Makmur',
+    'about':
+        'PT Sentosa Makmur adalah perusahaan manufaktur komponen presisi dan perakitan mekanikal terkemuka di Indonesia.',
+    'alamat': 'Kawasan Industri MM2100 Blok C-4, Cikarang Barat, Bekasi',
+    'jumlahLowongan': 5
+  },
 ];

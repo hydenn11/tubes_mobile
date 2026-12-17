@@ -32,6 +32,15 @@ class _ProfilehrdState extends State<Profilehrd> {
     _requestNotificationPermission();
   }
 
+  @override
+  void dispose() {
+    namaPerusahaanController.dispose();
+    alamatPerusahaanController.dispose();
+    emailController.dispose();
+    tentangPerusahaanController.dispose();
+    super.dispose();
+  }
+
   Future<void> initUser() async {
     if (!mounted) return;
     setState(() {
@@ -256,14 +265,12 @@ class _ProfilehrdState extends State<Profilehrd> {
                   CircleAvatar(
                     radius: 50,
                     backgroundColor: const Color(0xFFF1F5F9),
-                    backgroundImage: (user != null &&
-                            user['profile_pict'] != null &&
-                            user['profile_pict'].toString().isNotEmpty)
-                        ? NetworkImage(user['profile_pict'])
-                        : null,
-                    child: (user == null ||
-                            user['profile_pict'] == null ||
-                            user['profile_pict'].toString().isEmpty)
+                    backgroundImage: resolveSafeImageProvider(
+                      user?['profile_pict']?.toString(),
+                    ),
+                    child: resolveSafeImageProvider(
+                                user?['profile_pict']?.toString()) ==
+                            null
                         ? const Icon(
                             Icons.business,
                             size: 50,

@@ -1,8 +1,10 @@
 part of '../page.dart';
 
 class register_pelamar extends StatefulWidget {
+  const register_pelamar({super.key});
+
   @override
-  _registerPelamarState createState() => _registerPelamarState();
+  State<register_pelamar> createState() => _registerPelamarState();
 }
 
 class _registerPelamarState extends State<register_pelamar> {
@@ -32,13 +34,20 @@ class _registerPelamarState extends State<register_pelamar> {
   String usernameErrorMessage = '';
   bool usernameIsEror = false;
 
-  String generalMassageEror = '';
-  bool generalEror = false;
-
   @override
   void initState() {
     super.initState();
     _initializeNotifications();
+  }
+
+  @override
+  void dispose() {
+    EmailController.dispose();
+    passwordController.dispose();
+    confirmPasswordController.dispose();
+    fullNameController.dispose();
+    usernameController.dispose();
+    super.dispose();
   }
 
   bool isEmailValid(String email) {

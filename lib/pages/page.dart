@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:rekanpabrik/api/login_api.dart';
 import 'package:rekanpabrik/api/me_api.dart';
@@ -34,7 +33,7 @@ import 'package:rekanpabrik/shared/shared.dart';
 
 import 'package:rekanpabrik/dummy/dummy_perusahaan.dart';
 import 'package:rekanpabrik/dummy/dummy_postingan_pekerjaan.dart';
-import 'package:rekanpabrik/utils/formatted_date.dart';
+import 'package:rekanpabrik/utils/safe_image.dart';
 
 import '../components/hrd_navbar_component.dart';
 

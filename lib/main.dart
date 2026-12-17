@@ -1,6 +1,7 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:rekanpabrik/components/hrd_navbar_component.dart';
 import 'package:rekanpabrik/components/navbar_component.dart';
 import 'package:rekanpabrik/pages/page.dart';
@@ -30,8 +31,9 @@ class MyApp extends StatelessWidget {
         },
       ),
       theme: ThemeData(
-          fontFamily: 'poppins',
-          canvasColor: thirdColor,
+          fontFamily: GoogleFonts.poppins().fontFamily,
+          textTheme: GoogleFonts.poppinsTextTheme(Theme.of(context).textTheme),
+          canvasColor: Colors.white,
           primaryColor: primaryColor,
           appBarTheme: AppBarTheme(backgroundColor: primaryColor),
           bottomNavigationBarTheme: const BottomNavigationBarThemeData(
@@ -42,12 +44,12 @@ class MyApp extends StatelessWidget {
       initialRoute: '/',
       routes: {
         '/': (context) => const WellcomePage(),
-        '/login': (context) => login_page(),
-        '/registerPelamar': (context) => register_pelamar(),
-        '/pagePelamar': (context) => navbarComponent(),
-        '/cariPabrik': (context) => CariPabrik(),
-        '/pageHRD': (context) => HRDnavbarComponent(),
-        '/cekPelamar': (context) => Cekpelamar(),
+        '/login': (context) => const login_page(),
+        '/registerPelamar': (context) => const register_pelamar(),
+        '/pagePelamar': (context) => const navbarComponent(),
+        '/cariPabrik': (context) => const CariPabrik(),
+        '/pageHRD': (context) => const HRDnavbarComponent(),
+        '/cekPelamar': (context) => const Cekpelamar(),
       },
     );
   }

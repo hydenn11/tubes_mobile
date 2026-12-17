@@ -104,4 +104,19 @@ List<Map<String, dynamic>> dummyPostPekerjaan = [
     'status': 'tersedia',
     'createdAt': DateTime.parse('2024-10-07'),
   },
+  {
+    'id_post_pekerjaan': 8,
+    'id_perusahaan': 8,
+    'posisi': 'Operator Mesin Bubut & Milling',
+    'lokasi': 'Kawasan MM2100 Cikarang',
+    'tipe': 'Penuh Waktu',
+    'gaji': 'Rp 5.4 - 6.8 Juta',
+    'bidang': 'Manufaktur Presisi',
+    'job_details':
+        'Mengoperasikan mesin bubut dan milling untuk pembuatan komponen mekanikal presisi sesuai gambar teknik, melakukan pengecekan dimensi menggunakan jangka sorong & mikrometer.',
+    'requirements':
+        'Lulusan SMK Teknik Pemesinan / D3 Teknik Mesin. Mampu membaca gambar teknik, menguasai alat ukur presisi, dan disiplin terhadap prosedur K3.',
+    'status': 'tersedia',
+    'createdAt': DateTime.parse('2024-10-08'),
+  },
 ];

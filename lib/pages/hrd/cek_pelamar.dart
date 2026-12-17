@@ -11,74 +11,36 @@ class _CekpelamarState extends State<Cekpelamar> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: primaryColor,
+      backgroundColor: backgroundColor,
       body: SafeArea(
-          bottom: true,
-          child: ListView(
-            padding: EdgeInsets.symmetric(horizontal: 10),
-            children: [
-              SizedBox(
-                height: 50,
+        child: ListView(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+          children: [
+            Text(
+              "Daftar Pelamar",
+              style: TextStyle(
+                fontFamily: 'poppins',
+                fontSize: 22,
+                fontWeight: FontWeight.w800,
+                color: blackColor,
               ),
-              Container(
-                child: Column(
-                  children: [
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        "Pelamar",
-                        style: TextStyle(
-                            fontSize: 30,
-                            fontWeight: FontWeight.bold,
-                            color: thirdColor),
-                      ),
-                    ),
-                    SizedBox(
-                      height: 10,
-                    ),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: Container(
-                        width: 350,
-                        child: RichText(
-                          text: TextSpan(
-                            children: [
-                              TextSpan(
-                                text:
-                                    "Tetap Terinformasi Tentang Proses Perekrutan Anda ",
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight:
-                                      FontWeight.bold,
-                                  color: thirdColor,
-                                ),
-                              ),
-                              TextSpan(
-                                text:
-                                    "Di RekanPabrik, kami membantu Anda mengikuti setiap tahapan proses perekrutan. Dari lamaran baru hingga informasi terbaru tentang kandidat terpilih, Anda akan menemukan semua informasi terbaru di sini. Kelola lowongan pekerjaan Anda secara efisien dan buat keputusan yang tepat dengan wawasan waktu nyata.",
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.normal,
-                                  color: thirdColor,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              "Pantau berkas kandidat yang melamar ke perusahaan Anda dan perbarui status seleksi mereka.",
+              style: TextStyle(
+                fontFamily: 'poppins',
+                fontSize: 13,
+                color: Color(0xFF64748B),
+                height: 1.4,
               ),
-              SizedBox(
-                height: 30,
-              ),
-              SearchBarPelamarPekerjaan(),
-              SizedBox(
-                height: 100,
-              ),
-            ],
-          )),
+            ),
+            const SizedBox(height: 18),
+            const SearchBarPelamarPekerjaan(),
+            const SizedBox(height: 24),
+          ],
+        ),
+      ),
     );
   }
 }

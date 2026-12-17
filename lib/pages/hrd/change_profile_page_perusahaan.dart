@@ -1,11 +1,13 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:rekanpabrik/api/me_api.dart';
 import 'package:rekanpabrik/api/perusahaan_api.dart';
 import 'package:rekanpabrik/shared/shared.dart';
+import 'package:rekanpabrik/utils/safe_image.dart';
 
 class Changeprofilepageperusahaan extends StatefulWidget {
   const Changeprofilepageperusahaan({super.key});
@@ -92,15 +94,35 @@ class _ChangeprofilepageperusahaanState
 
   Future<void> pickImage(ImageSource source) async {
     try {
-      final pickedImage = await ImagePicker().pickImage(
-        source: source,
-        maxWidth: 1024,
-        maxHeight: 1024,
-        imageQuality: 85,
-      );
-      if (pickedImage != null) {
+      File? imageFile;
+      if (source == ImageSource.gallery) {
+        try {
+          final result = await FilePicker.platform.pickFiles(
+            type: FileType.image,
+          );
+          if (result != null && result.files.single.path != null) {
+            imageFile = File(result.files.single.path!);
+          }
+        } catch (e) {
+          debugPrint("FilePicker error: $e");
+        }
+      }
+
+      if (imageFile == null) {
+        final pickedImage = await ImagePicker().pickImage(
+          source: source,
+          maxWidth: 1024,
+          maxHeight: 1024,
+          imageQuality: 85,
+        );
+        if (pickedImage != null) {
+          imageFile = File(pickedImage.path);
+        }
+      }
+
+      if (imageFile != null) {
         setState(() {
-          selectedImage = File(pickedImage.path);
+          selectedImage = imageFile;
         });
       }
     } catch (e) {
@@ -213,11 +235,6 @@ class _ChangeprofilepageperusahaanState
       );
     }
 
-    final bool hasExistingPic = user != null &&
-        user['profile_pict'] != null &&
-        user['profile_pict'].toString().isNotEmpty &&
-        !user['profile_pict'].toString().startsWith('assets/');
-
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
@@ -286,13 +303,11 @@ class _ChangeprofilepageperusahaanState
                             selectedImage!,
                             fit: BoxFit.cover,
                           )
-                        : (hasExistingPic
-                            ? Image.network(
-                                user['profile_pict'],
-                                fit: BoxFit.cover,
-                                errorBuilder: (_, __, ___) => _defaultPlaceholder(),
-                              )
-                            : _defaultPlaceholder()),
+                        : buildSafeImage(
+                            user?['profile_pict']?.toString(),
+                            fit: BoxFit.cover,
+                            fallback: _defaultPlaceholder(),
+                          ),
                   ),
                 ),
               ),

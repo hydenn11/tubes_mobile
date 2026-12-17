@@ -14,7 +14,7 @@ class PassInput extends StatefulWidget {
   });
 
   @override
-  _PassInputState createState() => _PassInputState();
+  State<PassInput> createState() => _PassInputState();
 }
 
 class _PassInputState extends State<PassInput> {
@@ -28,7 +28,7 @@ class _PassInputState extends State<PassInput> {
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.03),
+            color: Colors.black.withValues(alpha: 0.03),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -49,7 +49,7 @@ class _PassInputState extends State<PassInput> {
               ? Icon(
                   widget.prefixIcon,
                   size: 22,
-                  color: widget.isEror ? dangerColor : thirdColor,
+                  color: widget.isEror ? dangerColor : darkMaroon,
                 )
               : null,
           labelText: 'Password',
@@ -75,7 +75,7 @@ class _PassInputState extends State<PassInput> {
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(16),
             borderSide: BorderSide(
-              color: widget.isEror ? dangerColor : thirdColor,
+              color: widget.isEror ? dangerColor : darkMaroon,
               width: 2.0,
             ),
           ),

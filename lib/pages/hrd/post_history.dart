@@ -10,7 +10,7 @@ class Posthistory extends StatefulWidget {
 class _PosthistoryState extends State<Posthistory> {
   final meAPI meapi = meAPI();
   final Postingpekerjaanapi postpekerjaanapi = Postingpekerjaanapi();
-  var user;
+  Map<String, dynamic>? user;
 
   List<Map<String, dynamic>> resultsJob = [];
   String selectedFilter = 'Tanggal Terbaru';
@@ -22,17 +22,15 @@ class _PosthistoryState extends State<Posthistory> {
     _fetchPostPekerjaan();
   }
 
+  bool _isJobOpen(dynamic status) {
+    final s = (status ?? 'tersedia').toString().toLowerCase();
+    return s == 'tersedia' || s == 'terbuka';
+  }
+
   Future<void> initUser() async {
-    var response = await meapi.getUserProfile();
-
-    print("========== USER ==========");
-    print(response);
-    print("==========================");
-
+    final response = await meapi.getUserProfile();
     if (response['status'] == true && response['data'] != null) {
-      setState(() {
-        user = response['data'];
-      });
+      user = Map<String, dynamic>.from(response['data']);
     }
   }
 
@@ -43,223 +41,318 @@ class _PosthistoryState extends State<Posthistory> {
     });
 
     await initUser();
-    if (user == null || user.isEmpty) {
+    if (user == null || user!.isEmpty) {
       if (!mounted) return;
       setState(() {
         isLoading = false;
       });
       ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Anda tidak login di aplikasi ')));
-      Navigator.pushNamed(context, '/login');
+        const SnackBar(content: Text('Anda belum masuk ke aplikasi.')),
+      );
+      Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
+      return;
     }
-    try {
-      if (!mounted) return;
-      final data =
-          await postpekerjaanapi.getPostPekerjaan(user['id_perusahaan']);
 
+    try {
+      final int companyId = user!['id_perusahaan'] ?? 1;
+      final data = await postpekerjaanapi.getPostPekerjaan(companyId);
+
+      if (!mounted) return;
       setState(() {
-        resultsJob = data;
+        resultsJob = List<Map<String, dynamic>>.from(data);
+        _applySort();
+        isLoading = false;
       });
-      _sortResults();
     } catch (e) {
       if (!mounted) return;
+      setState(() {
+        isLoading = false;
+      });
       ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Anda Belum memposting pekerjaann ')));
-      setState(() {
-        isLoading = false;
-      });
-    } finally {
-      if (!mounted) return;
-      setState(() {
-        isLoading = false;
-      });
+        SnackBar(content: Text('Gagal memuat riwayat lowongan: $e')),
+      );
     }
   }
 
-  void _sortResults() {
-    setState(() {
-      if (selectedFilter == 'Tanggal Terbaru') {
-        resultsJob.sort(
-          (a, b) => DateTime.parse(b['createdAt'])
-              .compareTo(DateTime.parse(a['createdAt'])),
-        );
-      } else if (selectedFilter == 'Status Terbuka') {
-        resultsJob.sort((a, b) {
-          if (a['status'] == 'terbuka' && b['status'] != 'terbuka') {
-            return -1;
-          } else if (a['status'] != 'terbuka' && b['status'] == 'terbuka') {
-            return 1;
-          }
-          return 0;
-        });
-      } else if (selectedFilter == 'Status Berakhir') {
-        resultsJob.sort((a, b) {
-          if (a['status'] == 'ditutup' && b['status'] != 'ditutup') {
-            return -1;
-          } else if (a['status'] != 'ditutup' && b['status'] == 'ditutup') {
-            return 1;
-          }
-          return 0;
-        });
-      }
-    });
+  void _applySort() {
+    if (selectedFilter == 'Tanggal Terbaru') {
+      resultsJob.sort(
+        (a, b) => DateTime.parse(b['createdAt'])
+            .compareTo(DateTime.parse(a['createdAt'])),
+      );
+    } else if (selectedFilter == 'Status Terbuka') {
+      resultsJob.sort((a, b) {
+        final aOpen = _isJobOpen(a['status']);
+        final bOpen = _isJobOpen(b['status']);
+        if (aOpen && !bOpen) return -1;
+        if (!aOpen && bOpen) return 1;
+        return 0;
+      });
+    } else if (selectedFilter == 'Status Berakhir') {
+      resultsJob.sort((a, b) {
+        final aClosed = !_isJobOpen(a['status']);
+        final bClosed = !_isJobOpen(b['status']);
+        if (aClosed && !bClosed) return -1;
+        if (!aClosed && bClosed) return 1;
+        return 0;
+      });
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: primaryColor,
+      backgroundColor: backgroundColor,
       body: SafeArea(
-          bottom: false,
+        child: RefreshIndicator(
+          color: darkMaroon,
+          onRefresh: _fetchPostPekerjaan,
           child: ListView(
-            padding: const EdgeInsets.symmetric(horizontal: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
             children: [
-              const SizedBox(height: 50),
-              Column(
+              Text(
+                "Riwayat Lowongan",
+                style: TextStyle(
+                  fontFamily: 'poppins',
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                  color: blackColor,
+                ),
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                "Kelola semua lowongan yang telah dipublikasikan perusahaan Anda, termasuk membuka atau menutup rekrutmen.",
+                style: TextStyle(
+                  fontFamily: 'poppins',
+                  fontSize: 13,
+                  color: Color(0xFF64748B),
+                  height: 1.4,
+                ),
+              ),
+              const SizedBox(height: 18),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      "Riwayat Unggahan Lamaran",
-                      style: TextStyle(
-                          fontSize: 30,
-                          fontWeight: FontWeight.bold,
-                          color: thirdColor),
+                  Text(
+                    "${resultsJob.length} Lowongan",
+                    style: const TextStyle(
+                      fontFamily: 'poppins',
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF475569),
                     ),
                   ),
-                  const SizedBox(height: 10),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Container(
-                      width: 350,
-                      child: RichText(
-                        text: TextSpan(
-                          children: [
-                            TextSpan(
-                              text:
-                                  "Lacak dan Kelola semua unggahan pekerjaan Anda ",
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                                color: thirdColor,
-                              ),
-                            ),
-                            TextSpan(
-                              text:
-                                  "Dengan Rekan Pabrik, Anda memiliki visibilitas penuh atas semua lowongan pekerjaan Anda yang lalu dan saat ini. Akses riwayat lowongan pekerjaan Anda dengan mudah untuk meninjau kinerja, melacak lamaran, dan mengelola status setiap lowongan. Jaga proses perekrutan Anda tetap teratur dan efisien dengan tampilan komprehensif atas upaya perekrutan Anda.",
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.normal,
-                                color: thirdColor,
-                              ),
-                            ),
-                          ],
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: const Color(0xFFCBD5E1)),
+                    ),
+                    child: DropdownButtonHideUnderline(
+                      child: DropdownButton<String>(
+                        value: selectedFilter,
+                        icon: Icon(Icons.keyboard_arrow_down_rounded,
+                            color: darkMaroon),
+                        items: [
+                          'Tanggal Terbaru',
+                          'Status Terbuka',
+                          'Status Berakhir',
+                        ].map((String value) {
+                          return DropdownMenuItem<String>(
+                            value: value,
+                            child: Text(value),
+                          );
+                        }).toList(),
+                        onChanged: (String? newValue) {
+                          if (newValue != null) {
+                            setState(() {
+                              selectedFilter = newValue;
+                              _applySort();
+                            });
+                          }
+                        },
+                        dropdownColor: Colors.white,
+                        style: TextStyle(
+                          fontFamily: 'poppins',
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          color: blackColor,
                         ),
+                        borderRadius: BorderRadius.circular(12),
                       ),
                     ),
                   ),
-                  const SizedBox(height: 20),
-                  DropdownButton<String>(
-                    value: selectedFilter,
-                    items: [
-                      'Tanggal Terbaru',
-                      'Status Terbuka',
-                      'Status Berakhir',
-                    ].map((String value) {
-                      return DropdownMenuItem<String>(
-                        value: value,
-                        child: Text(value),
-                      );
-                    }).toList(),
-                    onChanged: (String? newValue) {
-                      setState(() {
-                        selectedFilter = newValue!;
-                        _sortResults(); // Update the sorting based on selection
-                      });
-                    },
-                    dropdownColor: Colors.white,
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: thirdColor,
-                    ),
-                    borderRadius: BorderRadius.circular(12),
-                    hint: Text(
-                      'Pilih Filter',
-                      style: TextStyle(color: Colors.grey),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 40, vertical: 8),
-                    height: 400,
-                    child: isLoading
-                        ? Center(
-                            child: CircularProgressIndicator(
-                              color: thirdColor,
-                            ),
-                          )
-                        : resultsJob.isEmpty
-                            ? Center(
-                                child: Text(
-                                  "Anda belum memposting pekerjaan",
-                                  style: TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.grey,
-                                  ),
-                                  textAlign: TextAlign.center,
-                                ),
-                              )
-                            : ListView.builder(
-                                itemCount: resultsJob.length,
-                                itemBuilder: (context, index) {
-                                  final job = resultsJob[index];
-                                  final date = DateTime.parse(job['createdAt']);
-                                  final formattedDate =
-                                      DateFormat('dd-MM-yyyy').format(date);
-                                  return Container(
-                                    margin: EdgeInsets.symmetric(vertical: 5),
-                                    decoration: BoxDecoration(
-                                      border: Border.all(color: Colors.grey),
-                                      borderRadius: BorderRadius.circular(10),
-                                      color: Colors.white,
-                                    ),
-                                    child: InkWell(
-                                      onTap: () {
-                                        Navigator.push(
-                                          context,
-                                          MaterialPageRoute(
-                                            builder: (context) =>
-                                                DetailPekerjaanHRD(
-                                                    jobId: job[
-                                                        'id_post_pekerjaan']),
-                                          ),
-                                        );
-                                      },
-                                      child: ListTile(
-                                        title: Text(job['posisi']),
-                                        subtitle: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Text("Lokasi: ${job['lokasi']}"),
-                                            Text("Status: ${job['status']}"),
-                                            Text("Tanggal: $formattedDate"),
-                                          ],
-                                        ),
-                                      ),
-                                    ),
-                                  );
-                                },
-                              ),
-                  ),
                 ],
               ),
-              const SizedBox(height: 100),
+              const SizedBox(height: 16),
+              if (isLoading)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 48),
+                  child: Center(
+                    child: CircularProgressIndicator(color: darkMaroon),
+                  ),
+                )
+              else if (resultsJob.isEmpty)
+                Container(
+                  padding: const EdgeInsets.all(28),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                  ),
+                  child: Column(
+                    children: [
+                      const Icon(
+                        Icons.work_off_outlined,
+                        size: 44,
+                        color: Color(0xFF94A3B8),
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        "Belum Ada Lowongan Dipasang",
+                        style: TextStyle(
+                          fontFamily: 'poppins',
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: blackColor,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      const Text(
+                        "Buka menu Pasang untuk menerbitkan lowongan pekerjaan pertama perusahaan Anda.",
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontFamily: 'poppins',
+                          fontSize: 12.5,
+                          color: Color(0xFF64748B),
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              else
+                ...resultsJob.map((job) {
+                  final date = DateTime.tryParse(job['createdAt'] ?? '') ??
+                      DateTime.now();
+                  final formattedDate = DateFormat('dd-MM-yyyy').format(date);
+                  final bool isOpen = _isJobOpen(job['status']);
+
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 12),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.03),
+                          blurRadius: 8,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(14),
+                        onTap: () async {
+                          await Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => DetailPekerjaanHRD(
+                                jobId: job['id_post_pekerjaan'],
+                              ),
+                            ),
+                          );
+                          _fetchPostPekerjaan();
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      (job['posisi'] ?? 'Lowongan').toString(),
+                                      style: TextStyle(
+                                        fontFamily: 'poppins',
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w700,
+                                        color: blackColor,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 10, vertical: 4),
+                                    decoration: BoxDecoration(
+                                      color: isOpen
+                                          ? const Color(0xFFECFDF5)
+                                          : const Color(0xFFFEF2F2),
+                                      borderRadius: BorderRadius.circular(6),
+                                    ),
+                                    child: Text(
+                                      isOpen ? 'Aktif' : 'Ditutup',
+                                      style: TextStyle(
+                                        fontFamily: 'poppins',
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: isOpen
+                                            ? const Color(0xFF047857)
+                                            : const Color(0xFFB91C1C),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              Row(
+                                children: [
+                                  const Icon(
+                                    Icons.location_on_outlined,
+                                    size: 15,
+                                    color: Color(0xFF64748B),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Expanded(
+                                    child: Text(
+                                      (job['lokasi'] ?? '-').toString(),
+                                      style: const TextStyle(
+                                        fontFamily: 'poppins',
+                                        fontSize: 12.5,
+                                        color: Color(0xFF64748B),
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                  Text(
+                                    formattedDate,
+                                    style: const TextStyle(
+                                      fontFamily: 'poppins',
+                                      fontSize: 11.5,
+                                      color: Color(0xFF94A3B8),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                }),
+              const SizedBox(height: 24),
             ],
-          )),
+          ),
+        ),
+      ),
     );
   }
 }
