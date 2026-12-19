@@ -1,4 +1,4 @@
-name: Build
+name: Flutter CI
 
 on:
   push:
@@ -8,56 +8,30 @@ on:
     types: [opened, synchronize, reopened]
 
 jobs:
-  sonarqube:
-    name: SonarQube
+  analyze-and-test:
+    name: Analyze & Test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0  # Shallow clones should be disabled for a better relevancy of analysis
-      
-      - name: Setup Java
-        uses: actions/setup-java@v3
-        with:
-          distribution: 'temurin'
-          java-version: '17'
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Install SQLite Native Library (for FFI Tests)
+        run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
+          cache: true
+
+      - name: Prepare Environment File
+        run: cp .env.example .env
 
       - name: Install Dependencies
         run: flutter pub get
 
-      # - name: Run Tests and Generate Coverage Report
-      #   run: flutter test --coverage
+      - name: Run Static Analysis
+        run: flutter analyze --no-fatal-infos
 
-      # - name: Upload Coverage Report
-      #   uses: actions/upload-artifact@v4
-      #   with:
-      #     name: coverage-report
-      #     path: coverage/lcov.info
-
-      - name: Generate SonarQube Properties
-        run: |
-          echo "sonar.projectKey=hydenn11_tubes_mobile" > sonar-project.properties
-          echo "sonar.organization=hydenn11" >> sonar-project.properties
-          echo "sonar.host.url=https://sonarcloud.io" >> sonar-project.properties
-          echo "sonar.sources=lib" >> sonar-project.properties
-          echo "sonar.tests=test" >> sonar-project.properties
-          echo "sonar.exclusions=**/*.g.dart" >> sonar-project.properties
-          echo "sonar.coverage.exclusions=**/*" >> sonar-project.properties
-          echo "sonar.cpd.exclusions=**/*" >> sonar-project.properties
-          echo "sonar.flutter.reportPaths=coverage/lcov.info" >> sonar-project.properties
-          echo "sonar.java.binaries=build" >> sonar-project.properties
-
-      - name: SonarQube Scan
-        uses: SonarSource/sonarqube-scan-action@v5
-        env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-
-      # - name: Verify Quality Gate
-      #   uses: SonarSource/sonarqube-quality-gate-action@v1
-      #   env:
-      #     SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      - name: Run Unit Tests
+        run: flutter test
