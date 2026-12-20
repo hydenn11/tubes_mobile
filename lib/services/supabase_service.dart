@@ -11,7 +11,16 @@ class SupabaseService {
 
   bool get isInitialized => _initialized;
 
-  String get supabaseUrl => (dotenv.maybeGet('SUPABASE_URL') ?? '').trim();
+  String get supabaseUrl {
+    var raw = (dotenv.maybeGet('SUPABASE_URL') ?? '').trim();
+    while (raw.endsWith('/')) {
+      raw = raw.substring(0, raw.length - 1);
+    }
+    if (raw.endsWith('/rest/v1')) {
+      raw = raw.substring(0, raw.length - '/rest/v1'.length);
+    }
+    return raw;
+  }
 
   String get supabaseAnonKey =>
       (dotenv.maybeGet('SUPABASE_ANON_KEY') ?? '').trim();

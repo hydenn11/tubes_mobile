@@ -51,11 +51,14 @@ class _ProfilePageState extends State<ProfilePage> {
           final about = user['about_me'] ?? user['aboutMe'] ?? '';
           aboutMeController.text = about.toString();
           emailController.text = (user['email'] ?? '').toString();
-          final rawCv = (user['cv'] ?? user['curriculum_vitae'] ?? user['cv_path'])?.toString();
+          final rawCvUrl =
+              (user['curriculum_vitae'] ?? user['cv_path'] ?? user['cv'])
+                  ?.toString();
+          final rawCvLabel = (user['cv'] ?? rawCvUrl)?.toString();
 
-          if (rawCv != null && rawCv.isNotEmpty) {
-            _cvURL = Uri.tryParse(rawCv);
-            cvFileName = rawCv.split(RegExp(r'[\\/]')).last;
+          if (rawCvUrl != null && rawCvUrl.isNotEmpty) {
+            _cvURL = Uri.tryParse(rawCvUrl);
+            cvFileName = (rawCvLabel ?? rawCvUrl).split(RegExp(r'[\\/]')).last;
             cvStatus = "CV telah diunggah.";
           } else {
             _cvURL = null;
@@ -264,6 +267,10 @@ class _ProfilePageState extends State<ProfilePage> {
                     radius: 50,
                     backgroundColor: const Color(0xFFF1F5F9),
                     backgroundImage: _getAvatarImage(user?['profile_pict']?.toString()),
+                    onBackgroundImageError:
+                        _getAvatarImage(user?['profile_pict']?.toString()) != null
+                            ? (_, __) {}
+                            : null,
                     child: _getAvatarImage(user?['profile_pict']?.toString()) == null
                         ? const Icon(
                             Icons.person,

@@ -1,5 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:rekanpabrik/api/login_api.dart';
+import 'package:rekanpabrik/api/me_api.dart';
+import 'package:rekanpabrik/api/pelamar_api.dart';
+import 'package:rekanpabrik/api/perusahaan_api.dart';
 import 'package:rekanpabrik/services/local_db_service.dart';
 import 'package:rekanpabrik/services/network_service.dart';
 import 'package:rekanpabrik/services/supabase_service.dart';
@@ -10,6 +15,7 @@ void main() {
   final localDb = LocalDatabaseService.instance;
 
   setUp(() async {
+    SharedPreferences.setMockInitialValues({});
     await localDb.open(customPath: inMemoryDatabasePath);
   });
 
@@ -143,5 +149,55 @@ void main() {
     final saved = await localDb.getCachedSavedJobsByPelamar(2);
     expect(saved.length, 1);
     expect(saved.first['id_post_pekerjaan'], 1);
+  });
+
+  test(
+      'Tahap 2 Hybrid: Login & update profil saat Online tersimpan ke SQLite dan tetap terbaca saat Offline',
+      () async {
+    final loginApi = LoginAPI();
+    final pelamarApi = Pelamarapi();
+    final meApi = meAPI();
+    final perusahaanApi = PerusahaanAPI();
+
+    // 1. Online: login sebagai luthfi & tarik daftar perusahaan
+    NetworkService.instance.debugOverrideOnline = true;
+    final loginRes = await loginApi.login('luthfi', 'password123');
+    expect(loginRes['status'], isTrue);
+    expect(await loginApi.getActiveRole(), 'pelamar');
+
+    final onlineCompanies = await perusahaanApi.getAllPerusahaan();
+    expect(onlineCompanies, isNotEmpty);
+
+    // Update profil saat online -> harus ikut memperbarui cache SQLite
+    await pelamarApi.updateDataPelamar(
+      idpelamar: 2,
+      firstname: 'Luthfi',
+      lastname: 'Rezkiansyah',
+      email: 'luthfi@gmail.com',
+      aboutme: 'Engineer manufaktur industri presisi.',
+    );
+
+    // 2. Matikan jaringan (Offline): meAPI & PerusahaanAPI harus menyajikan data update terakhir dari SQLite
+    NetworkService.instance.debugOverrideOnline = false;
+    final offlineProfile = await meApi.getUserProfile();
+    expect(offlineProfile['status'], isTrue);
+    expect(offlineProfile['source'], 'offline_cache');
+    expect(offlineProfile['data']['last_name'], 'Rezkiansyah');
+    expect(
+      offlineProfile['data']['about_me'],
+      'Engineer manufaktur industri presisi.',
+    );
+
+    final offlineCompanies = await perusahaanApi.getAllPerusahaan();
+    expect(offlineCompanies.length, onlineCompanies.length);
+
+    final astraDetail = await perusahaanApi.getPerusahaanByIDPerusahaan(1);
+    expect(astraDetail, isNotEmpty);
+    expect(astraDetail.first['nama_perusahaan'], 'PT Astra Otoparts Tbk');
+
+    // 3. Logout harus membersihkan cache profil pengguna aktif
+    await loginApi.logout();
+    expect(await loginApi.getActiveRole(), isNull);
+    expect(await localDb.getCachedUserProfile(), isNull);
   });
 }

@@ -270,6 +270,10 @@ class _ProfilehrdState extends State<Profilehrd> {
                     radius: 50,
                     backgroundColor: const Color(0xFFF1F5F9),
                     backgroundImage: _getAvatarImage(user?['profile_pict']?.toString()),
+                    onBackgroundImageError:
+                        _getAvatarImage(user?['profile_pict']?.toString()) != null
+                            ? (_, __) {}
+                            : null,
                     child: _getAvatarImage(user?['profile_pict']?.toString()) == null
                         ? const Icon(
                             Icons.business,

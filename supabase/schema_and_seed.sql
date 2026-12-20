@@ -18,6 +18,7 @@ CREATE TABLE IF NOT EXISTS public.perusahaan (
 );
 
 -- 2. TABEL AKUN HRD (KREDENSIAL LOGIN HRD PERUSAHAAN)
+
 CREATE TABLE IF NOT EXISTS public.akun_hrd (
   id_akun_hrd BIGSERIAL PRIMARY KEY,
   id_perusahaan BIGINT NOT NULL REFERENCES public.perusahaan(id_perusahaan) ON DELETE CASCADE,

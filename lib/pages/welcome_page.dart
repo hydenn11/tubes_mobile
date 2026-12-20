@@ -14,7 +14,18 @@ class _WellcomePageState extends State<WellcomePage> {
   @override
   void initState() {
     super.initState();
+    _checkActiveSession();
     _requestNotificationPermission();
+  }
+
+  Future<void> _checkActiveSession() async {
+    final activeRole = await LoginAPI().getActiveRole();
+    if (activeRole == null || !mounted) return;
+    if (activeRole == 'perusahaan' || activeRole == 'hrd') {
+      Navigator.pushReplacementNamed(context, '/pageHRD');
+    } else {
+      Navigator.pushReplacementNamed(context, '/pagePelamar');
+    }
   }
 
   void _requestNotificationPermission() async {
