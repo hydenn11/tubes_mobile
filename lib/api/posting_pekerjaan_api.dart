@@ -1,8 +1,61 @@
 import 'package:rekanpabrik/dummy/dummy_perusahaan.dart';
 import 'package:rekanpabrik/dummy/dummy_postingan_pekerjaan.dart';
+import 'package:rekanpabrik/services/local_db_service.dart';
+import 'package:rekanpabrik/services/network_service.dart';
+import 'package:rekanpabrik/services/supabase_service.dart';
 
 class Postingpekerjaanapi {
-  final String apiUrl = 'dummy_mode';
+  final String apiUrl = 'hybrid_supabase';
+
+  Map<String, dynamic> _mapSupabaseJobRow(Map<String, dynamic> row) {
+    final int idPost = (row['id_post_pekerjaan'] as num).toInt();
+    final int idPerusahaan = (row['id_perusahaan'] as num?)?.toInt() ?? 1;
+
+    final Map<String, dynamic> company = row['perusahaan'] is Map
+        ? Map<String, dynamic>.from(row['perusahaan'] as Map)
+        : <String, dynamic>{};
+
+    final String namaPerusahaan = (company['nama_perusahaan'] ??
+            company['nama'] ??
+            row['nama_perusahaan'] ??
+            'Perusahaan Industri')
+        .toString()
+        .trim();
+
+    final String imgPerusahaan = (company['profile_pict'] ??
+            row['img_perusahaan'] ??
+            'assets/img/logoRekanPabrik.png')
+        .toString();
+
+    String createdAtStr = DateTime.now().toIso8601String();
+    final rawCreated = row['created_at'] ?? row['createdAt'];
+    if (rawCreated is DateTime) {
+      createdAtStr = rawCreated.toIso8601String();
+    } else if (rawCreated != null) {
+      createdAtStr = rawCreated.toString();
+    }
+
+    return {
+      'id_post_pekerjaan': idPost,
+      'id_perusahaan': idPerusahaan,
+      'posisi': (row['posisi'] ?? 'Operator Produksi').toString(),
+      'lokasi': (row['lokasi'] ?? 'Kawasan Industri').toString(),
+      'tipe': (row['tipe'] ?? 'Penuh Waktu').toString(),
+      'gaji': (row['gaji'] ?? 'Rp 5.2 - 6.5 Juta').toString(),
+      'bidang': (row['bidang'] ?? 'Manufaktur & Pabrik').toString(),
+      'job_details':
+          (row['job_details'] ?? 'Menjalankan operasional produksi sesuai SOP.')
+              .toString(),
+      'requirements':
+          (row['requirements'] ?? 'Pendidikan minimal SMA/SMK sederajat.')
+              .toString(),
+      'status': (row['status'] ?? 'tersedia').toString(),
+      'createdAt': createdAtStr,
+      'nama_perusahaan': namaPerusahaan,
+      'company_name': namaPerusahaan,
+      'img_perusahaan': imgPerusahaan,
+    };
+  }
 
   List<Map<String, dynamic>> _formatJobsList() {
     return dummyPostPekerjaan.map((item) {
@@ -12,12 +65,15 @@ class Postingpekerjaanapi {
         (c) => c['id'] == idPerusahaan,
         orElse: () => {
           'nama': 'PT Nusantara Sejahtera',
-          'namaPerusahaanAsli': 'PT Nusantara Sejahtera'
+          'namaPerusahaanAsli': 'PT Nusantara Sejahtera',
+          'img': 'assets/img/logoRekanPabrik.png',
         },
       );
       final namaPerusahaan = matchCompany['namaPerusahaanAsli'] ??
           matchCompany['nama'] ??
           'PT Nusantara Sejahtera';
+      final imgPerusahaan =
+          matchCompany['img'] ?? 'assets/img/logoRekanPabrik.png';
 
       String createdAtStr = '2024-10-01T08:00:00.000';
       if (item['createdAt'] is DateTime) {
@@ -41,20 +97,155 @@ class Postingpekerjaanapi {
         'status': item['status'] ?? 'tersedia',
         'createdAt': createdAtStr,
         'nama_perusahaan': namaPerusahaan,
+        'company_name': namaPerusahaan,
+        'img_perusahaan': imgPerusahaan,
       };
     }).toList();
   }
 
-  Future<List<Map<String, dynamic>>> getPostPekerjaan(int idPerusahaan) async {
-    await Future.delayed(const Duration(milliseconds: 100));
+  Future<List<Map<String, dynamic>>> getAllPostPekerjaan() async {
+    if (SupabaseService.instance.isInitialized) {
+      final online = await NetworkService.instance.isOnline();
+      if (online) {
+        try {
+          final rows = await SupabaseService.instance.client
+              .from('post_pekerjaan')
+              .select('*, perusahaan(nama, nama_perusahaan, profile_pict)')
+              .order('id_post_pekerjaan', ascending: false);
+
+          final mapped = rows
+              .map((r) => _mapSupabaseJobRow(Map<String, dynamic>.from(r as Map)))
+              .toList();
+
+          await LocalDatabaseService.instance.saveAllPostPekerjaan(mapped);
+          return mapped;
+        } catch (_) {
+          // Jatuh ke cache SQLite jika request jaringan gagal
+        }
+      }
+
+      try {
+        return await LocalDatabaseService.instance.getCachedAllPostPekerjaan();
+      } catch (_) {
+        return [];
+      }
+    }
+
+    // Mode fallback lokal / unit test
+    if (!await NetworkService.instance.isOnline()) {
+      try {
+        final cached =
+            await LocalDatabaseService.instance.getCachedAllPostPekerjaan();
+        if (cached.isNotEmpty) return cached;
+      } catch (_) {}
+    }
+
     final list = _formatJobsList();
-    return list.where((j) => j['id_perusahaan'] == idPerusahaan).toList();
+    try {
+      await LocalDatabaseService.instance.saveAllPostPekerjaan(list);
+    } catch (_) {}
+    return list;
+  }
+
+  Future<List<Map<String, dynamic>>> getPostPekerjaan(int idPerusahaan) async {
+    if (SupabaseService.instance.isInitialized) {
+      final online = await NetworkService.instance.isOnline();
+      if (online) {
+        try {
+          final rows = await SupabaseService.instance.client
+              .from('post_pekerjaan')
+              .select('*, perusahaan(nama, nama_perusahaan, profile_pict)')
+              .eq('id_perusahaan', idPerusahaan)
+              .order('id_post_pekerjaan', ascending: false);
+
+          final mapped = rows
+              .map((r) => _mapSupabaseJobRow(Map<String, dynamic>.from(r as Map)))
+              .toList();
+
+          await LocalDatabaseService.instance
+              .saveCompanyPostPekerjaan(idPerusahaan, mapped);
+          return mapped;
+        } catch (_) {
+          // Jatuh ke cache SQLite jika request jaringan gagal
+        }
+      }
+
+      try {
+        return await LocalDatabaseService.instance
+            .getCachedPostPekerjaanByCompany(idPerusahaan);
+      } catch (_) {
+        return [];
+      }
+    }
+
+    // Mode fallback lokal / unit test
+    if (!await NetworkService.instance.isOnline()) {
+      try {
+        final cached = await LocalDatabaseService.instance
+            .getCachedPostPekerjaanByCompany(idPerusahaan);
+        if (cached.isNotEmpty) return cached;
+      } catch (_) {}
+    }
+
+    final list = _formatJobsList()
+        .where((j) => j['id_perusahaan'] == idPerusahaan)
+        .toList();
+    try {
+      await LocalDatabaseService.instance
+          .saveCompanyPostPekerjaan(idPerusahaan, list);
+    } catch (_) {}
+    return list;
   }
 
   Future<List<Map<String, dynamic>>> detailsJob(int idPostingan) async {
-    await Future.delayed(const Duration(milliseconds: 100));
-    final list = _formatJobsList();
-    return list.where((j) => j['id_post_pekerjaan'] == idPostingan).toList();
+    if (SupabaseService.instance.isInitialized) {
+      final online = await NetworkService.instance.isOnline();
+      if (online) {
+        try {
+          final rows = await SupabaseService.instance.client
+              .from('post_pekerjaan')
+              .select('*, perusahaan(nama, nama_perusahaan, profile_pict)')
+              .eq('id_post_pekerjaan', idPostingan)
+              .limit(1);
+
+          if (rows.isEmpty) return [];
+          final mapped = _mapSupabaseJobRow(
+            Map<String, dynamic>.from(rows.first as Map),
+          );
+          await LocalDatabaseService.instance.upsertPostPekerjaan(mapped);
+          return [mapped];
+        } catch (_) {
+          // Jatuh ke cache SQLite jika request jaringan gagal
+        }
+      }
+
+      try {
+        final cached = await LocalDatabaseService.instance
+            .getCachedPostPekerjaanById(idPostingan);
+        return cached != null ? [cached] : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    // Mode fallback lokal / unit test
+    if (!await NetworkService.instance.isOnline()) {
+      try {
+        final cached = await LocalDatabaseService.instance
+            .getCachedPostPekerjaanById(idPostingan);
+        if (cached != null) return [cached];
+      } catch (_) {}
+    }
+
+    final list = _formatJobsList()
+        .where((j) => j['id_post_pekerjaan'] == idPostingan)
+        .toList();
+    if (list.isNotEmpty) {
+      try {
+        await LocalDatabaseService.instance.upsertPostPekerjaan(list.first);
+      } catch (_) {}
+    }
+    return list;
   }
 
   Future<bool> postingPekerjaann(
@@ -67,7 +258,36 @@ class Postingpekerjaanapi {
     String gaji = 'Rp 5.2 - 6.5 Juta',
     String bidang = 'Manufaktur & Pabrik',
   }) async {
-    await Future.delayed(const Duration(milliseconds: 150));
+    if (SupabaseService.instance.isInitialized) {
+      if (!await NetworkService.instance.isOnline()) {
+        return false;
+      }
+      try {
+        final inserted = await SupabaseService.instance.client
+            .from('post_pekerjaan')
+            .insert({
+              'id_perusahaan': idPerusahaan,
+              'posisi': posisi.trim(),
+              'lokasi': lokasi.trim(),
+              'tipe': tipe.trim(),
+              'gaji': gaji.trim(),
+              'bidang': bidang.trim(),
+              'job_details': jobDetails.trim(),
+              'requirements': requirements.trim(),
+              'status': 'tersedia',
+            })
+            .select('*, perusahaan(nama, nama_perusahaan, profile_pict)')
+            .single();
+
+        final mapped = _mapSupabaseJobRow(Map<String, dynamic>.from(inserted));
+        await LocalDatabaseService.instance.upsertPostPekerjaan(mapped);
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    // Mode fallback lokal / unit test
     int maxId = 0;
     for (final job in dummyPostPekerjaan) {
       final id = job['id_post_pekerjaan'];
@@ -75,9 +295,11 @@ class Postingpekerjaanapi {
         maxId = id;
       }
     }
+    final newId = maxId + 1;
+    final now = DateTime.now();
 
     dummyPostPekerjaan.insert(0, {
-      'id_post_pekerjaan': maxId + 1,
+      'id_post_pekerjaan': newId,
       'id_perusahaan': idPerusahaan,
       'posisi': posisi,
       'lokasi': lokasi,
@@ -87,33 +309,97 @@ class Postingpekerjaanapi {
       'job_details': jobDetails,
       'requirements': requirements,
       'status': 'tersedia',
-      'createdAt': DateTime.now(),
+      'createdAt': now,
     });
+
+    final formatted = _formatJobsList()
+        .where((j) => j['id_post_pekerjaan'] == newId)
+        .toList();
+    if (formatted.isNotEmpty) {
+      try {
+        await LocalDatabaseService.instance
+            .upsertPostPekerjaan(formatted.first);
+      } catch (_) {}
+    }
     return true;
   }
 
   Future<bool> ubahStatusPekerjaann(int idPostPekerjaan, String status) async {
-    await Future.delayed(const Duration(milliseconds: 150));
+    if (SupabaseService.instance.isInitialized) {
+      if (!await NetworkService.instance.isOnline()) {
+        return false;
+      }
+      try {
+        final updatedRows = await SupabaseService.instance.client
+            .from('post_pekerjaan')
+            .update({'status': status})
+            .eq('id_post_pekerjaan', idPostPekerjaan)
+            .select('*, perusahaan(nama, nama_perusahaan, profile_pict)');
+
+        if (updatedRows.isEmpty) return false;
+        final mapped = _mapSupabaseJobRow(
+          Map<String, dynamic>.from(updatedRows.first as Map),
+        );
+        await LocalDatabaseService.instance.upsertPostPekerjaan(mapped);
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
     final index = dummyPostPekerjaan.indexWhere(
         (element) => element['id_post_pekerjaan'] == idPostPekerjaan);
     if (index != -1) {
       dummyPostPekerjaan[index]['status'] = status;
+      final formatted = _formatJobsList()
+          .where((j) => j['id_post_pekerjaan'] == idPostPekerjaan)
+          .toList();
+      if (formatted.isNotEmpty) {
+        try {
+          await LocalDatabaseService.instance
+              .upsertPostPekerjaan(formatted.first);
+        } catch (_) {}
+      }
       return true;
     }
     return false;
   }
 
   Future<bool> hapusPekerjaan(int idPostPekerjaan) async {
-    await Future.delayed(const Duration(milliseconds: 150));
+    if (SupabaseService.instance.isInitialized) {
+      if (!await NetworkService.instance.isOnline()) {
+        return false;
+      }
+      try {
+        await SupabaseService.instance.client
+            .from('post_pekerjaan')
+            .delete()
+            .eq('id_post_pekerjaan', idPostPekerjaan);
+
+        await LocalDatabaseService.instance
+            .deleteCachedPostPekerjaan(idPostPekerjaan);
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
     final index = dummyPostPekerjaan.indexWhere(
         (element) => element['id_post_pekerjaan'] == idPostPekerjaan);
     if (index != -1) {
       dummyPostPekerjaan.removeAt(index);
+      try {
+        await LocalDatabaseService.instance
+            .deleteCachedPostPekerjaan(idPostPekerjaan);
+      } catch (_) {}
       return true;
     }
     return false;
   }
 
+  // ---------------------------------------------------------------------------
+  // DATA LAMARAN / PELAMAR (Akan diintegrasikan penuh ke Supabase pada Tahap 4)
+  // ---------------------------------------------------------------------------
   static final List<Map<String, dynamic>> dummyPelamar = [
     {
       'id_lamaran_pekerjaan': 1,
@@ -233,11 +519,16 @@ class Postingpekerjaanapi {
 
   Future<List<Map<String, dynamic>>> getPelamarByCompanyId(
       int idPerusahaan) async {
-    await Future.delayed(const Duration(milliseconds: 100));
-    final companyJobIds = dummyPostPekerjaan
-        .where((j) => (j['id_perusahaan'] ?? 1) == idPerusahaan)
+    final companyJobs = await getPostPekerjaan(idPerusahaan);
+    final companyJobIds = companyJobs
         .map((j) => j['id_post_pekerjaan'])
         .toSet();
+
+    for (final j in dummyPostPekerjaan) {
+      if ((j['id_perusahaan'] ?? 1) == idPerusahaan) {
+        companyJobIds.add(j['id_post_pekerjaan']);
+      }
+    }
 
     return dummyPelamar
         .where((p) =>
@@ -249,7 +540,7 @@ class Postingpekerjaanapi {
 
   Future<List<Map<String, dynamic>>> getPelamarByJob(
       int idPostPekerjaan, String jobTitle) async {
-    await Future.delayed(const Duration(milliseconds: 100));
+    await Future.delayed(const Duration(milliseconds: 80));
     final matchById = dummyPelamar
         .where((p) => p['id_post_pekerjaan'] == idPostPekerjaan)
         .map((p) => Map<String, dynamic>.from(p))
@@ -270,7 +561,7 @@ class Postingpekerjaanapi {
   }
 
   Future<Map<String, dynamic>> getDetailPelamar(int idLamaranPekerjaan) async {
-    await Future.delayed(const Duration(milliseconds: 100));
+    await Future.delayed(const Duration(milliseconds: 80));
     final match = dummyPelamar.firstWhere(
       (p) => p['id_lamaran_pekerjaan'] == idLamaranPekerjaan,
       orElse: () => dummyPelamar.first,
@@ -282,10 +573,5 @@ class Postingpekerjaanapi {
       'nomor_telpon': match['nomor_telpon'] ?? '081234567890',
       'alamat': match['alamat'] ?? 'Jl. Industri No. 10, Cikarang',
     };
-  }
-
-  Future<List<Map<String, dynamic>>> getAllPostPekerjaan() async {
-    await Future.delayed(const Duration(milliseconds: 100));
-    return _formatJobsList();
   }
 }

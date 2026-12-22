@@ -151,6 +151,13 @@ class _detailPekerjaanState extends State<detailPekerjaan> {
         if (isSaved) {
           showJobSavedNotification();
         }
+      } else if (mounted && result["message"] != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            behavior: SnackBarBehavior.floating,
+            content: Text(result["message"].toString()),
+          ),
+        );
       }
     } catch (e) {
       if (!mounted) return;
@@ -236,16 +243,22 @@ class _detailPekerjaanState extends State<detailPekerjaan> {
     final bool isOpen = selectedJob!['status'] == 'terbuka' ||
         selectedJob!['status'] == 'tersedia';
 
-    String companyName = 'PT Manufaktur Industri';
-    final int idPerusahaan = selectedJob!['id_perusahaan'] ?? 0;
-    final matchedComp = dummyPerusahaan.firstWhere(
-      (p) => p['id'] == idPerusahaan,
-      orElse: () => <String, dynamic>{},
-    );
-    if (matchedComp.isNotEmpty) {
-      companyName = matchedComp['namaPerusahaanAsli'] ??
-          matchedComp['nama'] ??
-          companyName;
+    String companyName =
+        (selectedJob!['nama_perusahaan'] ?? selectedJob!['company_name'] ?? '')
+            .toString()
+            .trim();
+    if (companyName.isEmpty) {
+      companyName = 'PT Manufaktur Industri';
+      final int idPerusahaan = selectedJob!['id_perusahaan'] ?? 0;
+      final matchedComp = dummyPerusahaan.firstWhere(
+        (p) => p['id'] == idPerusahaan,
+        orElse: () => <String, dynamic>{},
+      );
+      if (matchedComp.isNotEmpty) {
+        companyName = matchedComp['namaPerusahaanAsli'] ??
+            matchedComp['nama'] ??
+            companyName;
+      }
     }
 
     final String posisi = selectedJob!['posisi'] ?? 'Lowongan Pekerjaan';

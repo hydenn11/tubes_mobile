@@ -5,6 +5,8 @@ import 'package:rekanpabrik/api/login_api.dart';
 import 'package:rekanpabrik/api/me_api.dart';
 import 'package:rekanpabrik/api/pelamar_api.dart';
 import 'package:rekanpabrik/api/perusahaan_api.dart';
+import 'package:rekanpabrik/api/posting_pekerjaan_api.dart';
+import 'package:rekanpabrik/api/saved_jobs_api.dart';
 import 'package:rekanpabrik/services/local_db_service.dart';
 import 'package:rekanpabrik/services/network_service.dart';
 import 'package:rekanpabrik/services/supabase_service.dart';
@@ -199,5 +201,70 @@ void main() {
     await loginApi.logout();
     expect(await loginApi.getActiveRole(), isNull);
     expect(await localDb.getCachedUserProfile(), isNull);
+  });
+
+  test(
+      'Tahap 3 Hybrid: Lowongan baru & bookmark saat Online tetap tampil saat Offline dan ikut terupdate saat Online lagi',
+      () async {
+    final postApi = Postingpekerjaanapi();
+    final savedApi = SavedJobsApi();
+
+    // 1. Online: HRD menerbitkan lowongan baru & Pelamar (id=2) menyimpannya
+    NetworkService.instance.debugOverrideOnline = true;
+    await postApi.getAllPostPekerjaan();
+
+    final posted = await postApi.postingPekerjaann(
+      1,
+      'Teknisi Robotik Lini Welding',
+      'Kawasan GIIC Cikarang',
+      'Merawat lengan robot welding di lini perakitan.',
+      'Minimal D3 Elektronika / Mekatronika.',
+      tipe: 'Penuh Waktu',
+      gaji: 'Rp 8.0 - 10.0 Juta',
+    );
+    expect(posted, isTrue);
+
+    final companyJobsOnline = await postApi.getPostPekerjaan(1);
+    final int newJobId = companyJobsOnline.first['id_post_pekerjaan'] as int;
+    expect(companyJobsOnline.first['posisi'], 'Teknisi Robotik Lini Welding');
+
+    final saveRes = await savedApi.savedJobs(newJobId, 2);
+    expect(saveRes['success'], isTrue);
+    expect(saveRes['saved'], isTrue);
+
+    // 2. Matikan jaringan (Offline): lowongan baru & saved jobs tetap tampil dari SQLite
+    NetworkService.instance.debugOverrideOnline = false;
+    final offlineAllJobs = await postApi.getAllPostPekerjaan();
+    expect(
+      offlineAllJobs.any((j) => j['id_post_pekerjaan'] == newJobId),
+      isTrue,
+    );
+
+    final offlineDetail = await postApi.detailsJob(newJobId);
+    expect(offlineDetail, isNotEmpty);
+    expect(offlineDetail.first['gaji'], 'Rp 8.0 - 10.0 Juta');
+
+    final offlineSaved = await savedApi.getSavedJobsByIDPelamar(2);
+    expect(offlineSaved.length, 1);
+    expect(offlineSaved.first['posisi'], 'Teknisi Robotik Lini Welding');
+    expect(offlineSaved.first['company_name'], 'PT Astra Otoparts Tbk');
+
+    // Saat offline, aksi ubah simpanan ditolak dengan aman tanpa merusak cache
+    final offlineToggle = await savedApi.savedJobs(newJobId, 2);
+    expect(offlineToggle['success'], isFalse);
+
+    // 3. Online lagi: HRD menutup lowongan -> status di cache SQLite ikut terupdate
+    NetworkService.instance.debugOverrideOnline = true;
+    await postApi.ubahStatusPekerjaann(newJobId, 'ditutup');
+
+    // 4. Matikan jaringan lagi (Offline): data offline memakai status 'ditutup' terbaru
+    NetworkService.instance.debugOverrideOnline = false;
+    final offlineDetailAfterUpdate = await postApi.detailsJob(newJobId);
+    expect(offlineDetailAfterUpdate.first['status'], 'ditutup');
+
+    // Bersihkan data uji saat online kembali
+    NetworkService.instance.debugOverrideOnline = true;
+    await savedApi.savedJobs(newJobId, 2);
+    await postApi.hapusPekerjaan(newJobId);
   });
 }

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:flutter/services.dart';
 
 class NetworkService {
   NetworkService._();
@@ -23,6 +24,8 @@ class NetworkService {
     try {
       final results = await _connectivity.checkConnectivity();
       return _hasConnection(results);
+    } on MissingPluginException {
+      return true;
     } catch (_) {
       return false;
     }

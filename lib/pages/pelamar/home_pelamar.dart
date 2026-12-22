@@ -28,8 +28,9 @@ class _homePelamar extends State<home_pelamar> {
         user = userRes['data'];
         final apps = await MelamarPekerjaanapi()
             .gethistoryLamaran(user['id_pelamar'] ?? 1);
+        final allJobs = await Postingpekerjaanapi().getAllPostPekerjaan();
         myApplications = apps;
-        recommendedJobs = dummyPostPekerjaan
+        recommendedJobs = allJobs
             .where((j) =>
                 (j['status'] ?? 'tersedia').toString().toLowerCase() !=
                 'ditutup')
@@ -759,15 +760,20 @@ class _homePelamar extends State<home_pelamar> {
   }
 
   Widget _buildFeaturedJobCard(Map<String, dynamic> job) {
-    final idPerusahaan = job['id_perusahaan'] ?? 1;
-    final companyMatch = dummyPerusahaan.firstWhere(
-      (c) => c['id'] == idPerusahaan,
-      orElse: () => {'nama': 'PT Astra Otoparts'},
-    );
-    final String companyName = (companyMatch['namaPerusahaanAsli'] ??
-            companyMatch['nama'] ??
-            'PT Astra Otoparts')
-        .toString();
+    final String directCompany =
+        (job['nama_perusahaan'] ?? job['company_name'] ?? '').toString().trim();
+    String companyName = directCompany;
+    if (companyName.isEmpty) {
+      final idPerusahaan = job['id_perusahaan'] ?? 1;
+      final companyMatch = dummyPerusahaan.firstWhere(
+        (c) => c['id'] == idPerusahaan,
+        orElse: () => {'nama': 'PT Astra Otoparts'},
+      );
+      companyName = (companyMatch['namaPerusahaanAsli'] ??
+              companyMatch['nama'] ??
+              'PT Astra Otoparts')
+          .toString();
+    }
 
     final String posisi =
         (job['posisi'] ?? 'Operator Produksi Assembly').toString();

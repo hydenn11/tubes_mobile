@@ -31,7 +31,6 @@ import 'package:rekanpabrik/components/search_bar_cari_pabrik.dart';
 import 'package:rekanpabrik/shared/shared.dart';
 
 import 'package:rekanpabrik/dummy/dummy_perusahaan.dart';
-import 'package:rekanpabrik/dummy/dummy_postingan_pekerjaan.dart';
 
 import '../components/hrd_navbar_component.dart';
 

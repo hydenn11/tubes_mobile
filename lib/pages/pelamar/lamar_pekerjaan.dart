@@ -316,16 +316,22 @@ class _LamarPekerjaanState extends State<LamarPekerjaan> {
       );
     }
 
-    String companyName = 'PT Manufaktur Industri';
-    final int idPerusahaan = selectedJob!['id_perusahaan'] ?? 0;
-    final matchedComp = dummyPerusahaan.firstWhere(
-      (p) => p['id'] == idPerusahaan,
-      orElse: () => <String, dynamic>{},
-    );
-    if (matchedComp.isNotEmpty) {
-      companyName = matchedComp['namaPerusahaanAsli'] ??
-          matchedComp['nama'] ??
-          companyName;
+    String companyName =
+        (selectedJob!['nama_perusahaan'] ?? selectedJob!['company_name'] ?? '')
+            .toString()
+            .trim();
+    if (companyName.isEmpty) {
+      companyName = 'PT Manufaktur Industri';
+      final int idPerusahaan = selectedJob!['id_perusahaan'] ?? 0;
+      final matchedComp = dummyPerusahaan.firstWhere(
+        (p) => p['id'] == idPerusahaan,
+        orElse: () => <String, dynamic>{},
+      );
+      if (matchedComp.isNotEmpty) {
+        companyName = matchedComp['namaPerusahaanAsli'] ??
+            matchedComp['nama'] ??
+            companyName;
+      }
     }
 
     final String posisi = selectedJob!['posisi'] ?? 'Lowongan Pekerjaan';

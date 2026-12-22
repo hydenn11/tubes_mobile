@@ -13,6 +13,7 @@ class _CaripekerjaanState extends State<Caripekerjaan> {
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
   Set<int> _savedJobIds = {};
+  List<Map<String, dynamic>> _allJobs = [];
   var _user;
   bool _isLoading = true;
 
@@ -35,7 +36,13 @@ class _CaripekerjaanState extends State<Caripekerjaan> {
         _user = userRes['data'];
       }
       final int pelamarId = _user != null ? (_user['id_pelamar'] ?? 1) : 1;
-      final savedData = await SavedJobsApi().getSavedJobsByIDPelamar(pelamarId);
+      final results = await Future.wait([
+        SavedJobsApi().getSavedJobsByIDPelamar(pelamarId),
+        Postingpekerjaanapi().getAllPostPekerjaan(),
+      ]);
+      final savedData = results[0];
+      final jobsData = results[1];
+
       final Set<int> ids = {};
       for (final s in savedData) {
         final id = s['id_post_pekerjaan'];
@@ -46,6 +53,7 @@ class _CaripekerjaanState extends State<Caripekerjaan> {
       if (mounted) {
         setState(() {
           _savedJobIds = ids;
+          _allJobs = jobsData;
           _isLoading = false;
         });
       }
@@ -61,8 +69,9 @@ class _CaripekerjaanState extends State<Caripekerjaan> {
 
   Future<void> _toggleSave(int jobId) async {
     final int pelamarId = _user != null ? (_user['id_pelamar'] ?? 1) : 1;
+    final bool wasSaved = _savedJobIds.contains(jobId);
     setState(() {
-      if (_savedJobIds.contains(jobId)) {
+      if (wasSaved) {
         _savedJobIds.remove(jobId);
       } else {
         _savedJobIds.add(jobId);
@@ -70,14 +79,30 @@ class _CaripekerjaanState extends State<Caripekerjaan> {
     });
 
     try {
-      await SavedJobsApi().toggleSavedJobs(pelamarId, jobId);
+      final ok = await SavedJobsApi().toggleSavedJobs(pelamarId, jobId);
+      if (!ok && mounted) {
+        setState(() {
+          if (wasSaved) {
+            _savedJobIds.add(jobId);
+          } else {
+            _savedJobIds.remove(jobId);
+          }
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Anda sedang offline. Hubungkan internet untuk menyimpan lowongan.',
+            ),
+          ),
+        );
+      }
     } catch (e) {
       debugPrint("Error toggling saved job: $e");
     }
   }
 
   List<Map<String, dynamic>> _getFilteredJobs() {
-    final openJobs = dummyPostPekerjaan
+    final openJobs = _allJobs
         .where((job) =>
             (job['status'] ?? 'tersedia').toString().toLowerCase() != 'ditutup')
         .toList();
@@ -89,15 +114,7 @@ class _CaripekerjaanState extends State<Caripekerjaan> {
       final posisi = (job['posisi'] ?? '').toString().toLowerCase();
       final lokasi = (job['lokasi'] ?? '').toString().toLowerCase();
       final bidang = (job['bidang'] ?? '').toString().toLowerCase();
-
-      final idPerusahaan = job['id_perusahaan'] ?? 1;
-      final company = dummyPerusahaan.firstWhere(
-        (c) => c['id'] == idPerusahaan,
-        orElse: () => {'nama': ''},
-      );
-      final companyName = (company['namaPerusahaanAsli'] ??
-              company['nama'] ??
-              '')
+      final companyName = (job['nama_perusahaan'] ?? job['company_name'] ?? '')
           .toString()
           .toLowerCase();
 
@@ -348,15 +365,10 @@ class _CaripekerjaanState extends State<Caripekerjaan> {
   }
 
   Widget _buildJobCard(Map<String, dynamic> job, bool isSaved) {
-    final int idPerusahaan = job['id_perusahaan'] ?? 1;
-    final companyMatch = dummyPerusahaan.firstWhere(
-      (c) => c['id'] == idPerusahaan,
-      orElse: () => {'nama': 'PT Industri'},
-    );
-    final String companyName = (companyMatch['namaPerusahaanAsli'] ??
-            companyMatch['nama'] ??
-            'PT Industri')
-        .toString();
+    final String directCompany =
+        (job['nama_perusahaan'] ?? job['company_name'] ?? '').toString().trim();
+    final String companyName =
+        directCompany.isNotEmpty ? directCompany : 'PT Industri';
 
     final String posisi = (job['posisi'] ?? 'Operator Produksi').toString();
     final String lokasi = (job['lokasi'] ?? 'Cikarang').toString();

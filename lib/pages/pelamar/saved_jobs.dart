@@ -35,55 +35,25 @@ class _savedJobsState extends State<savedJobs> {
       final int pelamarId = _user != null ? (_user['id_pelamar'] ?? 1) : 1;
       final rawList = await _savedJobsApi.getSavedJobsByIDPelamar(pelamarId);
 
-      final List<Map<String, dynamic>> enriched = [];
-      for (final raw in rawList) {
-        final int jobId = raw['id_post_pekerjaan'] ?? 0;
-        final matchedJob = dummyPostPekerjaan.firstWhere(
-          (j) => j['id_post_pekerjaan'] == jobId,
-          orElse: () => <String, dynamic>{},
-        );
-
-        String compName = "Pabrik Industri";
-        if (matchedJob.isNotEmpty) {
-          final int compId = matchedJob['id_perusahaan'] ?? 0;
-          final matchedComp = dummyPerusahaan.firstWhere(
-            (p) => p['id'] == compId,
-            orElse: () => <String, dynamic>{},
-          );
-          if (matchedComp.isNotEmpty) {
-            compName = matchedComp['namaPerusahaanAsli'] ??
-                matchedComp['nama'] ??
-                compName;
-          }
-        }
-
-        final String posisi = (matchedJob.isNotEmpty && matchedJob['posisi'] != null)
-            ? matchedJob['posisi']
-            : (raw['posisi'] ?? 'Lowongan Manufaktur');
-        final String lokasi = (matchedJob.isNotEmpty && matchedJob['lokasi'] != null)
-            ? matchedJob['lokasi']
-            : (raw['lokasi'] ?? 'Indonesia');
-
-        enriched.add({
+      final List<Map<String, dynamic>> enriched = rawList.map((raw) {
+        final int jobId = (raw['id_post_pekerjaan'] ?? 0) as int;
+        final String compName =
+            (raw['company_name'] ?? raw['nama_perusahaan'] ?? 'Pabrik Industri')
+                .toString();
+        return <String, dynamic>{
           'id_saved_jobs': raw['id_saved_jobs'],
           'id_post_pekerjaan': jobId,
-          'posisi': posisi,
-          'lokasi': lokasi,
+          'posisi': (raw['posisi'] ?? 'Lowongan Manufaktur').toString(),
+          'lokasi': (raw['lokasi'] ?? 'Kawasan Industri').toString(),
           'company_name': compName,
-          'tipe': matchedJob['tipe'] ?? 'Penuh Waktu',
-          'gaji': matchedJob['gaji'] ?? 'Sesuai UMR',
-          'bidang': matchedJob['bidang'] ?? 'Manufaktur & Pabrik',
-          'job_details': (matchedJob.isNotEmpty && matchedJob['job_details'] != null)
-              ? matchedJob['job_details']
-              : (raw['job_details'] ?? ''),
-          'requirements': (matchedJob.isNotEmpty && matchedJob['requirements'] != null)
-              ? matchedJob['requirements']
-              : (raw['requirements'] ?? ''),
-          'status': (matchedJob.isNotEmpty && matchedJob['status'] != null)
-              ? matchedJob['status']
-              : (raw['status'] ?? 'tersedia'),
-        });
-      }
+          'tipe': (raw['tipe'] ?? 'Penuh Waktu').toString(),
+          'gaji': (raw['gaji'] ?? 'Sesuai UMR').toString(),
+          'bidang': (raw['bidang'] ?? 'Manufaktur & Pabrik').toString(),
+          'job_details': (raw['job_details'] ?? '').toString(),
+          'requirements': (raw['requirements'] ?? '').toString(),
+          'status': (raw['status'] ?? 'tersedia').toString(),
+        };
+      }).toList();
 
       if (mounted) {
         setState(() {
@@ -114,9 +84,24 @@ class _savedJobsState extends State<savedJobs> {
     });
 
     try {
-      await _savedJobsApi.toggleSavedJobs(pelamarId, jobId);
+      final ok = await _savedJobsApi.toggleSavedJobs(pelamarId, jobId);
 
       if (!mounted) return;
+      if (!ok) {
+        if (removed.isNotEmpty) {
+          setState(() {
+            _savedJobs.add(removed);
+          });
+        }
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Anda sedang offline. Hubungkan internet untuk mengubah simpanan.',
+            ),
+          ),
+        );
+        return;
+      }
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           behavior: SnackBarBehavior.floating,
