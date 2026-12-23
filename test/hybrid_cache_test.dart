@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:rekanpabrik/api/login_api.dart';
 import 'package:rekanpabrik/api/me_api.dart';
+import 'package:rekanpabrik/api/melamar_pekerjaan_api.dart';
 import 'package:rekanpabrik/api/pelamar_api.dart';
 import 'package:rekanpabrik/api/perusahaan_api.dart';
 import 'package:rekanpabrik/api/posting_pekerjaan_api.dart';
@@ -266,5 +267,82 @@ void main() {
     NetworkService.instance.debugOverrideOnline = true;
     await savedApi.savedJobs(newJobId, 2);
     await postApi.hapusPekerjaan(newJobId);
+  });
+
+  test(
+      'Tahap 4 Hybrid: Kirim lamaran & keputusan HRD saat Online tersinkron ke SQLite dan akurat saat Offline',
+      () async {
+    final loginApi = LoginAPI();
+    final postApi = Postingpekerjaanapi();
+    final melamarApi = MelamarPekerjaanapi();
+
+    // 1. Online: HRD memposting lowongan baru & Pelamar (id=3, Rakean) melamar
+    NetworkService.instance.debugOverrideOnline = true;
+    await postApi.postingPekerjaann(
+      1,
+      'Teknisi Panel Listrik Pabrik',
+      'Kawasan GIIC Cikarang',
+      'Perawatan panel distribusi listrik pabrik.',
+      'SMK/D3 Teknik Listrik Industri.',
+    );
+    final jobs = await postApi.getPostPekerjaan(1);
+    final int jobId = jobs.first['id_post_pekerjaan'] as int;
+
+    await loginApi.login('rakean', 'password123');
+    final applyRes = await melamarApi.lamarPekerjaan(jobId, 3);
+    expect(applyRes['success'], isTrue);
+
+    // Sinkronkan riwayat pelamar & daftar pelamar HRD saat online
+    final onlineHistory = await melamarApi.gethistoryLamaran(3);
+    expect(onlineHistory, isNotEmpty);
+    final int idLamaran =
+        onlineHistory.first['id_lamaran_pekerjaan'] as int;
+
+    final onlineCompanyApplicants = await postApi.getPelamarByCompanyId(1);
+    expect(
+      onlineCompanyApplicants
+          .any((p) => p['id_lamaran_pekerjaan'] == idLamaran),
+      isTrue,
+    );
+
+    // 2. Matikan jaringan (Offline): Pelamar & HRD tetap dapat melihat data lamaran terakhir
+    NetworkService.instance.debugOverrideOnline = false;
+    final offlineHistory = await melamarApi.gethistoryLamaran(3);
+    expect(offlineHistory.first['status_lamaran'], 'diproses');
+
+    final offlineJobApplicants =
+        await postApi.getPelamarByJob(jobId, 'Teknisi Panel Listrik Pabrik');
+    expect(
+      offlineJobApplicants.any((p) => p['id_pelamar'] == 3),
+      isTrue,
+    );
+
+    final offlineCandidateDetail = await postApi.getDetailPelamar(idLamaran);
+    expect(offlineCandidateDetail['first_name'], 'Rakean');
+
+    // Saat offline, perubahan status HRD ditolak dengan aman
+    expect(
+      await melamarApi.ubahStatusPelamar('diterima', idLamaran),
+      isFalse,
+    );
+
+    // 3. Online lagi: HRD menerima lamaran kandidat
+    NetworkService.instance.debugOverrideOnline = true;
+    final statusUpdated =
+        await melamarApi.ubahStatusPelamar('diterima', idLamaran);
+    expect(statusUpdated, isTrue);
+
+    // 4. Matikan jaringan lagi (Offline): status di cache SQLite sudah terupdate menjadi 'diterima'
+    NetworkService.instance.debugOverrideOnline = false;
+    final offlineDetailAfterAccept =
+        await melamarApi.getDetailPostinganByIdPostingan(idLamaran);
+    expect(offlineDetailAfterAccept['status_lamaran'], 'diterima');
+
+    final offlineHistoryAfterAccept = await melamarApi.gethistoryLamaran(3);
+    expect(offlineHistoryAfterAccept.first['status_lamaran'], 'diterima');
+
+    // Bersihkan lowongan uji
+    NetworkService.instance.debugOverrideOnline = true;
+    await postApi.hapusPekerjaan(jobId);
   });
 }

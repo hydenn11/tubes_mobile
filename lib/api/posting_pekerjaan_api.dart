@@ -1,3 +1,4 @@
+import 'package:rekanpabrik/api/melamar_pekerjaan_api.dart';
 import 'package:rekanpabrik/dummy/dummy_perusahaan.dart';
 import 'package:rekanpabrik/dummy/dummy_postingan_pekerjaan.dart';
 import 'package:rekanpabrik/services/local_db_service.dart';
@@ -519,10 +520,50 @@ class Postingpekerjaanapi {
 
   Future<List<Map<String, dynamic>>> getPelamarByCompanyId(
       int idPerusahaan) async {
+    if (SupabaseService.instance.isInitialized) {
+      final online = await NetworkService.instance.isOnline();
+      if (online) {
+        try {
+          final rows = await SupabaseService.instance.client
+              .from('lamaran_pekerjaan')
+              .select(
+                  '*, pelamar(*), post_pekerjaan!inner(*, perusahaan(id_perusahaan, nama, nama_perusahaan, profile_pict))')
+              .eq('post_pekerjaan.id_perusahaan', idPerusahaan)
+              .order('id_lamaran_pekerjaan', ascending: false);
+
+          final mapped = rows
+              .map((r) => MelamarPekerjaanapi.mapSupabaseLamaranRow(
+                  Map<String, dynamic>.from(r as Map)))
+              .toList();
+
+          await LocalDatabaseService.instance
+              .saveLamaranForCompany(idPerusahaan, mapped);
+          return mapped;
+        } catch (_) {
+          // Jatuh ke cache SQLite jika request jaringan gagal
+        }
+      }
+
+      try {
+        return await LocalDatabaseService.instance
+            .getCachedLamaranByCompany(idPerusahaan);
+      } catch (_) {
+        return [];
+      }
+    }
+
+    // Mode fallback lokal / unit test
+    if (!await NetworkService.instance.isOnline()) {
+      try {
+        final cached = await LocalDatabaseService.instance
+            .getCachedLamaranByCompany(idPerusahaan);
+        if (cached.isNotEmpty) return cached;
+      } catch (_) {}
+    }
+
     final companyJobs = await getPostPekerjaan(idPerusahaan);
-    final companyJobIds = companyJobs
-        .map((j) => j['id_post_pekerjaan'])
-        .toSet();
+    final companyJobIds =
+        companyJobs.map((j) => j['id_post_pekerjaan']).toSet();
 
     for (final j in dummyPostPekerjaan) {
       if ((j['id_perusahaan'] ?? 1) == idPerusahaan) {
@@ -530,22 +571,79 @@ class Postingpekerjaanapi {
       }
     }
 
-    return dummyPelamar
+    final result = dummyPelamar
         .where((p) =>
             companyJobIds.contains(p['id_post_pekerjaan']) ||
             p['id_perusahaan'] == idPerusahaan)
-        .map((p) => Map<String, dynamic>.from(p))
+        .map((p) => <String, dynamic>{
+              ...p,
+              'id_perusahaan': idPerusahaan,
+            })
         .toList();
+
+    try {
+      await LocalDatabaseService.instance
+          .saveLamaranForCompany(idPerusahaan, result);
+    } catch (_) {}
+
+    return result;
   }
 
   Future<List<Map<String, dynamic>>> getPelamarByJob(
       int idPostPekerjaan, String jobTitle) async {
-    await Future.delayed(const Duration(milliseconds: 80));
+    if (SupabaseService.instance.isInitialized) {
+      final online = await NetworkService.instance.isOnline();
+      if (online) {
+        try {
+          final rows = await SupabaseService.instance.client
+              .from('lamaran_pekerjaan')
+              .select(MelamarPekerjaanapi.lamaranSelectQuery)
+              .eq('id_post_pekerjaan', idPostPekerjaan)
+              .order('id_lamaran_pekerjaan', ascending: false);
+
+          final mapped = rows
+              .map((r) => MelamarPekerjaanapi.mapSupabaseLamaranRow(
+                  Map<String, dynamic>.from(r as Map)))
+              .toList();
+
+          for (final item in mapped) {
+            await LocalDatabaseService.instance.upsertLamaran(item);
+          }
+          return mapped;
+        } catch (_) {
+          // Jatuh ke cache SQLite jika request jaringan gagal
+        }
+      }
+
+      try {
+        return await LocalDatabaseService.instance
+            .getCachedLamaranByJob(idPostPekerjaan);
+      } catch (_) {
+        return [];
+      }
+    }
+
+    // Mode fallback lokal / unit test
+    if (!await NetworkService.instance.isOnline()) {
+      try {
+        final cached = await LocalDatabaseService.instance
+            .getCachedLamaranByJob(idPostPekerjaan);
+        if (cached.isNotEmpty) return cached;
+      } catch (_) {}
+    }
+
     final matchById = dummyPelamar
         .where((p) => p['id_post_pekerjaan'] == idPostPekerjaan)
         .map((p) => Map<String, dynamic>.from(p))
         .toList();
-    if (matchById.isNotEmpty) return matchById;
+    if (matchById.isNotEmpty) {
+      try {
+        for (final item in matchById) {
+          await LocalDatabaseService.instance.upsertLamaran(item);
+        }
+      } catch (_) {}
+      return matchById;
+    }
 
     final jobTitleClean = jobTitle.trim().toLowerCase();
     return dummyPelamar
@@ -561,17 +659,55 @@ class Postingpekerjaanapi {
   }
 
   Future<Map<String, dynamic>> getDetailPelamar(int idLamaranPekerjaan) async {
-    await Future.delayed(const Duration(milliseconds: 80));
+    if (SupabaseService.instance.isInitialized) {
+      final online = await NetworkService.instance.isOnline();
+      if (online) {
+        try {
+          final rows = await SupabaseService.instance.client
+              .from('lamaran_pekerjaan')
+              .select(MelamarPekerjaanapi.lamaranSelectQuery)
+              .eq('id_lamaran_pekerjaan', idLamaranPekerjaan)
+              .limit(1);
+
+          if (rows.isNotEmpty) {
+            final mapped = MelamarPekerjaanapi.mapSupabaseLamaranRow(
+              Map<String, dynamic>.from(rows.first as Map),
+            );
+            await LocalDatabaseService.instance.upsertLamaran(mapped);
+            return mapped;
+          }
+        } catch (_) {
+          // Jatuh ke cache SQLite jika request jaringan gagal
+        }
+      }
+
+      final cached = await LocalDatabaseService.instance
+          .getCachedLamaranById(idLamaranPekerjaan);
+      if (cached != null) return cached;
+      throw StateError('Data kandidat tidak ditemukan pada cache lokal.');
+    }
+
+    // Mode fallback lokal / unit test
+    if (!await NetworkService.instance.isOnline()) {
+      final cached = await LocalDatabaseService.instance
+          .getCachedLamaranById(idLamaranPekerjaan);
+      if (cached != null) return cached;
+    }
+
     final match = dummyPelamar.firstWhere(
       (p) => p['id_lamaran_pekerjaan'] == idLamaranPekerjaan,
       orElse: () => dummyPelamar.first,
     );
-    return {
+    final enriched = {
       ...match,
       'about_me': match['about_me'] ??
           'Lulusan dengan pengalaman di manufaktur industri dan pemahaman SOP & K3 yang baik.',
       'nomor_telpon': match['nomor_telpon'] ?? '081234567890',
       'alamat': match['alamat'] ?? 'Jl. Industri No. 10, Cikarang',
     };
+    try {
+      await LocalDatabaseService.instance.upsertLamaran(enriched);
+    } catch (_) {}
+    return enriched;
   }
 }

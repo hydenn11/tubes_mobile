@@ -15,6 +15,7 @@ class _PosthistoryState extends State<Posthistory> {
   dynamic user;
   List<Map<String, dynamic>> allJobs = [];
   List<Map<String, dynamic>> filteredJobs = [];
+  List<Map<String, dynamic>> companyApplicants = [];
 
   String _searchQuery = '';
   String _selectedStatusFilter = 'Semua'; // 'Semua', 'Aktif', 'Ditutup'
@@ -58,14 +59,19 @@ class _PosthistoryState extends State<Posthistory> {
         return;
       }
 
-      final int companyId = int.tryParse(user['id_perusahaan']?.toString() ?? '') ?? 1;
+      final int companyId =
+          int.tryParse(user['id_perusahaan']?.toString() ?? '') ?? 1;
 
-      final data = await postpekerjaanapi.getPostPekerjaan(companyId);
+      final results = await Future.wait([
+        postpekerjaanapi.getPostPekerjaan(companyId),
+        postpekerjaanapi.getPelamarByCompanyId(companyId),
+      ]);
 
       if (!mounted) return;
 
       setState(() {
-        allJobs = List<Map<String, dynamic>>.from(data);
+        allJobs = List<Map<String, dynamic>>.from(results[0]);
+        companyApplicants = List<Map<String, dynamic>>.from(results[1]);
         _applyFilterAndSearch();
         errorMessage = null;
       });
@@ -130,15 +136,17 @@ class _PosthistoryState extends State<Posthistory> {
   }
 
   int _getApplicantCountForJob(int jobId, String jobTitle) {
-    final matchById = Postingpekerjaanapi.dummyPelamar
+    final matchById = companyApplicants
         .where((p) => p['id_post_pekerjaan'] == jobId)
         .length;
     if (matchById > 0) return matchById;
 
     final titleClean = jobTitle.trim().toLowerCase();
-    return Postingpekerjaanapi.dummyPelamar.where((p) {
-      final pos = (p['posisi_dilamar'] ?? p['posisi'] ?? '').toString().toLowerCase();
-      return pos == titleClean || pos.contains(titleClean) || titleClean.contains(pos);
+    if (titleClean.isEmpty) return 0;
+    return companyApplicants.where((p) {
+      final pos =
+          (p['posisi_dilamar'] ?? p['posisi'] ?? '').toString().toLowerCase();
+      return pos == titleClean;
     }).length;
   }
 
