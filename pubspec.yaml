@@ -53,6 +53,7 @@ dependencies:
   path: ^1.9.1
   connectivity_plus: ^7.3.1
   crypto: ^3.0.8
+  flutter_pdfview: ^2.11.0
   # dependencies:
 
 dev_dependencies:
