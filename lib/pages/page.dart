@@ -20,12 +20,12 @@ import 'package:rekanpabrik/pages/auth/lupa_password.dart';
 import 'package:rekanpabrik/pages/pelamar/change_profile_page_pelamar.dart';
 import 'package:rekanpabrik/pages/pelamar/reset_pass_pelamar.dart';
 import 'package:rekanpabrik/pages/pelamar/upload_cv.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import 'package:rekanpabrik/components/confirm_pass_input.dart';
 import 'package:rekanpabrik/components/email_input.dart';
 import 'package:rekanpabrik/components/name_input.dart';
 import 'package:rekanpabrik/components/pass_input.dart';
+import 'package:rekanpabrik/components/pdf_preview_page.dart';
 import 'package:rekanpabrik/components/search_bar_cari_pabrik.dart';
 
 import 'package:rekanpabrik/shared/shared.dart';

@@ -89,15 +89,43 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Future<void> _launchCV() async {
+    final rawCvUrl = (user?['curriculum_vitae'] ??
+            user?['cv_path'] ??
+            user?['cv'] ??
+            '')
+        .toString()
+        .trim();
+    final title = (cvFileName != null && cvFileName!.isNotEmpty)
+        ? cvFileName!
+        : 'Curriculum Vitae (CV)';
+
     if (_cvURL != null &&
         (_cvURL!.scheme == 'http' || _cvURL!.scheme == 'https')) {
-      try {
-        final bool canLaunch = await canLaunchUrl(_cvURL!);
-        if (canLaunch) {
-          await launchUrl(_cvURL!, mode: LaunchMode.externalApplication);
-          return;
-        }
-      } catch (_) {}
+      if (!mounted) return;
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => PdfPreviewPage(
+            pdfUrl: _cvURL!.toString(),
+            title: title,
+          ),
+        ),
+      );
+      return;
+    }
+
+    if (rawCvUrl.isNotEmpty && File(rawCvUrl).existsSync()) {
+      if (!mounted) return;
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => PdfPreviewPage(
+            filePath: rawCvUrl,
+            title: title,
+          ),
+        ),
+      );
+      return;
     }
 
     if (!mounted) return;
@@ -455,7 +483,21 @@ class _ProfilePageState extends State<ProfilePage> {
               height: 48,
               child: ElevatedButton(
                 onPressed: () {
-                  final int idpelamar = user['id_pelamar'] ?? 1;
+                  final rawId = user?['id_pelamar'];
+                  final int? idpelamar = rawId is int
+                      ? rawId
+                      : int.tryParse(rawId?.toString() ?? '');
+                  if (idpelamar == null) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text(
+                          'Sesi pelamar tidak ditemukan. Silakan masuk ulang.',
+                        ),
+                        backgroundColor: Colors.red,
+                      ),
+                    );
+                    return;
+                  }
                   saveProfile(
                     idpelamar,
                     firstNameController.text,
