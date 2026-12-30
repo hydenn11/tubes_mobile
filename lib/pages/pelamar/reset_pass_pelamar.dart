@@ -49,38 +49,42 @@ class _ResetpasspelamarState extends State<Resetpasspelamar> {
   }
 
   void _initializeNotifications() async {
-    const AndroidInitializationSettings initializationSettingsAndroid =
-        AndroidInitializationSettings('@mipmap/ic_launcher');
+    try {
+      const AndroidInitializationSettings initializationSettingsAndroid =
+          AndroidInitializationSettings('@mipmap/ic_launcher');
 
-    const InitializationSettings initializationSettings =
-        InitializationSettings(
-      android: initializationSettingsAndroid,
-    );
+      const InitializationSettings initializationSettings =
+          InitializationSettings(
+        android: initializationSettingsAndroid,
+      );
 
-    await flutterLocalNotificationsPlugin.initialize(initializationSettings);
+      await flutterLocalNotificationsPlugin.initialize(initializationSettings);
+    } catch (_) {}
   }
 
   void showPasswordResetNotification() async {
-    const AndroidNotificationDetails androidPlatformChannelSpecifics =
-        AndroidNotificationDetails(
-      'password_channel',
-      'Notifikasi Reset Password',
-      channelDescription: 'Notifikasi untuk reset password',
-      importance: Importance.high,
-      priority: Priority.high,
-      ticker: 'ticker',
-    );
+    try {
+      const AndroidNotificationDetails androidPlatformChannelSpecifics =
+          AndroidNotificationDetails(
+        'password_channel',
+        'Notifikasi Reset Password',
+        channelDescription: 'Notifikasi untuk reset password',
+        importance: Importance.high,
+        priority: Priority.high,
+        ticker: 'ticker',
+      );
 
-    const NotificationDetails platformChannelSpecifics = NotificationDetails(
-      android: androidPlatformChannelSpecifics,
-    );
+      const NotificationDetails platformChannelSpecifics = NotificationDetails(
+        android: androidPlatformChannelSpecifics,
+      );
 
-    await flutterLocalNotificationsPlugin.show(
-      0,
-      'Reset Password Berhasil',
-      'Password Anda telah berhasil diubah! Gunakan password baru Anda untuk login.',
-      platformChannelSpecifics,
-    );
+      await flutterLocalNotificationsPlugin.show(
+        0,
+        'Reset Password Berhasil',
+        'Password Anda telah berhasil diubah! Gunakan password baru Anda untuk login.',
+        platformChannelSpecifics,
+      );
+    } catch (_) {}
   }
 
   void resetPass(String newPass, String confirmNewPass) {
